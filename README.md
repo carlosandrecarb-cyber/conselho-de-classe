@@ -1,28 +1,28 @@
-# Conselho de Classe EEMA — integração (homologação)
-**Não publicar esta versão em produção antes da validação e migração do banco.**
-A branch de desenvolvimento está isolada da versão em uso. Não contém as credenciais nem o endereço oficial do Apps Script.
+# Conselho de Classe EEMA — integração em homologação
 
-## Fluxo
-Definir o ano letivo → cadastros/lotação → registros docentes → Datashow por trimestre → matriz de recuperação → Estudos Independentes → resultado final → impressos da fase → consolidado pedagógico.
-No consolidado, selecionar manualmente o trimestre de referência qualitativo, mantendo o resultado acadêmico final do ano letivo escolhido. O usuário pode imprimir por turma ou estudante. 
-As 12 ações escolares são marcadas. As orientações familiares são propostas pelos critérios assinalados, com possibilidade de complementar ou retirar. Leitura e uniforme seguem como opções manuais, pois não há critério específico para inferi-las.
+**Não mesclar nem publicar em produção. Nenhuma alteração no banco oficial foi realizada.**
 
-## Garantias propostas, ainda em homologação
-- Sem valor presumido para nota ausente: não conferido. Mantidos os limites acumulados da matriz anterior (20/36/60, a conferir pela escola). Resultado final: 60 pontos, até três componentes em progressão parcial, Arte, EF e ER como aprovado(a), conforme regras solicitadas para esta versão.
-- Alterações ficam na fila local por ano e conta; confirmação da planilha somente depois da resposta com IDs aceitos. Lote com até 50 operações. Retentativa ao retornar à página ou à rede. Sem promessa de tempo de sincronização.
-- O banco proposto registra os eventos de atualização em aba nova, com data, usuário, operação e dados, sem apagar as abas anteriores. A fila preserva alterações não confirmadas ao trocar turma.
-- Acesso de teste por usuário, servidor e atribuição de turma/componente. Deliberação final reservada à equipe pedagógica. Perfil docente ainda precisa ser validado com a equipe e em dispositivos independentes.
+## Situação
+A estrutura V2 protegida do Apps Script fornecida pelo responsável permanece a referência. Ela já possui autorização por e-mail e turma, revisão de cada avaliação, bloqueio do conselho finalizado e auditoria. O protótipo anterior de autenticação por senha e banco paralelo foi descartado.
 
-## Próximo passo indispensável
-1. Obter o Código.gs atual vinculado à **planilha oficial do conselho** (não inserir dados pessoais nem credenciais no GitHub).
-2. Inventariar nomes e colunas das abas, identificadores dos estudantes, turmas, notas, avaliações, deliberações, lotação e históricos. Fazer uma cópia/backup integral, sem mexer na fonte.
-3. Em cópia de teste somente, revisar apps-script/EEMA_Integracao_V3.gs e integrar o adaptador da estrutura existente. O arquivo é um protótipo de backend, não migração. Configurar usuários fictícios, testar o contrato, mensagens, sincronização, concorrência, reabertura em outro aparelho, recuperação de falhas e impressão.
-4. Migrar registros confirmados da fonte para a aba/estrutura validada por ano, sem suprimir divergências; conferir totais e amostras. Ainda não há migração implementada porque o código e as colunas efetivamente usados não foram verificados. Não inicializar a versão oficial com um banco vazio.
-5. Conferir proteção dos dados oficiais e desativar acessos antigos inseguros, rotacionar credenciais previamente incorporadas ao código e revisar a visibilidade do repositório. Nunca manter nomes reais ou senhas em HTML público.
-6. Só depois aprovar o PR e publicar em produção.
+- Layout completo e impressos continuam disponíveis com os dados fictícios de demonstração.
+- Preparado primeiro conector para o Datashow V2 existente. Os demais módulos não se conectam ao banco real até verificar as estruturas de resultados, matrículas, docentes, controles e atas. 
+- A base atual associa o estudante à turma, sem ano na chave. O adaptador só aceita o ano letivo explicitamente validado na cópia de teste. Não transferir a matrícula de 2026 automaticamente para 2027.
+- O lote de Datashow utiliza a revisão e o método de salvamento existentes; falha de revisão não é sobrescrita. Uma resposta perdida é confirmada somente se a revisão, conteúdo e auditoria de conclusão coincidirem. Não promete sincronização instantânea.
 
-## Testes locais
-node tests/core.test.js — regras e dados de demonstração.
-node --check eema-integracao.js — sintaxe JavaScript.
-O teste de interface e PDF tests/smoke.py exige Chromium/Playwright instalados e servidor HTTP na porta 8765. Ainda não executado: binário Chromium indisponível nesta sessão. 
-O backend Apps Script e desempenho com base completa não foram testados no Google. Impressos ainda precisam de conferência visual e com planilhas reais anonimizadas antes de uso oficial.
+## Primeira ação — somente leitura
+Acrescentar o conteúdo de apps-script/Diagnostico_Leitura_V2.gs ao fim do Código.gs atual (sem remover código). Salvar e executar diagnosticoEstruturaConselhoV2 no editor. Copiar apenas a saída do registro de execução. Mostra cabeçalhos, contagens e estado da configuração, **sem dados individuais e sem segredos**. Não implantar nada nesta etapa.
+
+## Cópia de homologação — depois da conferência
+1. Backup da planilha e do script; conferir a base, as abas V2 e as divergências.
+2. Em cópia separada, revisar apps-script/EEMA_V2_Compatibilidade.gs. Adicionar às rotas protegidas V2 conforme comentários. Manter a autenticação V2, não substituir a tabela V2_DATASHOW, nem instalar o rascunho V3. Configurar V2_ANO_BASE, V2_HOMOLOGACAO, V2_PLANILHA_ID (da cópia) e chave de gateway própria da cópia. Confirmar se os cabeçalhos e revisões correspondem ao código original.
+3. Criar cliente OAuth Web do Google para o endereço estável de preview na Vercel; restringir origem e validar o e-mail via V2_ACESSOS. Configuração de preview: GOOGLE_CLIENT_ID (identificador público), EEMA_APPS_SCRIPT_URL (URL de teste), V2_GATEWAY_SECRET (segredo compartilhado, nunca disponibilizado no navegador), EEMA_HOMOLOGACAO=1. O gateway rejeita produção e qualquer função não permitida. Não configurar essas variáveis com a planilha oficial.
+4. Testar com **dados fictícios**, dois navegadores, sessões expiradas, falta de conexão, conflito de revisão, fechamento de conselho, reenvio e dados completos. Conferir escaping e armazenamento de dados locais antes de utilizar registros pessoais. O token Google de curta duração fica na sessão do navegador neste protótipo; não utilizar em computador compartilhado. O novo gateway é rascunho e ainda precisa do teste OAuth real.
+5. Mapear V2_RESULTADOS e outras abas com os cabeçalhos do diagnóstico, migrar apenas quando a estrutura for confirmada, verificar contagens e amostras, validar documentos e regras de situação (incluindo limites da matriz) pela escola. Não criar uma segunda fonte de resultados.
+6. Definir permissões docentes e acesso a deliberações publicadas com a equipe. A participação docente real ainda não está habilitada nesta integração.
+7. Só após aprovação, concluir a migração e configurar implantação de produção com proteção equivalente, sem liberar os códigos antigos.
+
+## Testes
+npm test — regras, gateway e compatibilidade V2 em dados fictícios e dependências simuladas.
+node --check api/conselho.js — sintaxe do gateway (a biblioteca Google será instalada na build Vercel; não executada localmente).
+tests/smoke.py — teste visual/PDF pendente, depende de Chromium/Playwright e de servidor local.

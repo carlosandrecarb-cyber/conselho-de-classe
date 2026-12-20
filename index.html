@@ -835,14 +835,26 @@
     function abrirModalLogin(){navegar('configuracao')}
     function setModoLogin(){navegar('configuracao')}
     function executarLoginReal(){navegar('configuracao')}
-    async function conectarBancoTeste(ev){
-      ev.preventDefault();
-      const btn=document.getElementById('btnConectarTeste');btn.disabled=true;btn.innerText='Verificando…';
-      const url=document.getElementById('apiTeste').value.trim(), email=document.getElementById('emailTeste').value.trim(), senha=document.getElementById('senhaTeste').value;
-      const r=await EEMA.login(url,email,senha);document.getElementById('senhaTeste').value='';
-      if(r.erro){btn.disabled=false;btn.innerText='Conectar';mostrarToast(r.erro,'warning');return}
-      state.perfil=r.perfil;state.nomeProfAtivo=r.nome;await EEMA.sync();atualizaTurmasIntegradas();navegar('inicio');statusSincronizacao();
+    async function conectarBancoGoogle(){
+      const status=document.getElementById('googleStatus'),box=document.getElementById('googleButton');
+      if(!status||!box)return;
+      status.textContent='Verificando a configuração de teste…';
+      try{
+        const cfg=await fetch('/api/conselho',{cache:'no-store'}).then(r=>r.json());
+        if(!cfg.habilitado||!cfg.clientId){status.textContent='A autenticação Google da cópia de teste ainda não foi configurada. A demonstração continua disponível.';return}
+        if(!window.google?.accounts?.id)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.onload=resolve;script.onerror=reject;document.head.appendChild(script)});
+        google.accounts.id.initialize({client_id:cfg.clientId,callback:async resposta=>{
+          status.textContent='Verificando o acesso cadastrado na planilha…';
+          const r=await EEMA.loginGoogle(resposta.credential);
+          if(r.erro){status.textContent=r.erro;return}
+          state.perfil=r.perfil;state.nomeProfAtivo=r.nome;
+          const dados=await EEMA.sync();atualizaTurmasIntegradas();navegar(dados.erro?'configuracao':'datashow');statusSincronizacao();
+          if(dados.erro)mostrarToast(dados.erro,'warning');
+        }});
+        box.innerHTML='';google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'signin_with'});status.textContent='Use somente a conta cadastrada para homologação.';
+      }catch{status.textContent='Serviço de login ainda indisponível. Nenhum dado oficial foi acessado.'}
     }
+    function sairHomologacao(){if(EEMA.countPending()&&!confirm('Existem alterações pendentes. Elas serão preservadas neste navegador. Sair agora?'))return;EEMA.usarDemo();location.reload()}
     function trocarAno(v){
       if(!Number.isInteger(Number(v))||Number(v)<2020||Number(v)>2100){mostrarToast('Ano inválido','warning');return}
       EEMA.setAno(Number(v));state.dsAlunoNome=null;EEMA.seedDemo();atualizaTurmasIntegradas();navegar('inicio');
@@ -852,18 +864,16 @@
       const u=EEMA.sessao();
       return `<div class="space-y-4"><div class="bg-white rounded-2xl p-5 border border-slate-200">
         <h3 class="font-extrabold text-lg">Banco de dados e ano letivo</h3>
-        <p class="text-sm text-slate-600 mt-2">Esta versão de homologação não contém a URL da planilha oficial. Use somente uma implantação nova vinculada a uma cópia de teste.</p>
+        <p class="text-sm text-slate-600 mt-2">A autenticação da homologação usa sua conta Google e a autorização V2 existente. Nesta etapa, apenas o Datashow é liberado no banco de teste; os demais módulos continuam em demonstração.</p>
         <label class="block font-bold mt-4">Ano letivo</label><input type="number" min="2020" max="2100" value="${EEMA.ano()}" onchange="trocarAno(this.value)" class="border p-2 rounded-xl"/>
-        <div class="mt-4 font-bold">${EEMA.modo()==='oficial'?'Conectado: '+EEMA.esc(u.email):'Modo demonstração — nomes fictícios; não grava na planilha.'}</div>
+        <div class="mt-4 font-bold">${EEMA.modo()==='oficial'?'Homologação conectada: '+EEMA.esc(u.email):'Modo demonstração — nomes fictícios; não grava na planilha.'}</div>
         <button onclick="EEMA.flush().then(()=>statusSincronizacao())" class="mt-3 px-4 py-2 bg-emerald-700 text-white rounded-xl">Tentar enviar pendências</button>
-        <button onclick="EEMA.usarDemo(); location.reload()" class="mt-3 px-4 py-2 border rounded-xl">Sair / demonstração</button>
-        </div><form onsubmit="conectarBancoTeste(event)" class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
-        <h3 class="font-extrabold">Conectar à implantação de teste</h3>
-        <label class="block text-sm">URL /exec do Apps Script <input required type="url" id="apiTeste" class="block w-full p-3 border rounded-xl" placeholder="https://script.google.com/macros/s/…/exec"></label>
-        <label class="block text-sm">E-mail <input required type="email" id="emailTeste" class="block w-full p-3 border rounded-xl"></label>
-        <label class="block text-sm">Senha <input required type="password" id="senhaTeste" class="block w-full p-3 border rounded-xl" autocomplete="current-password"></label>
-        <button id="btnConectarTeste" class="px-5 py-3 rounded-xl bg-emerald-700 text-white font-bold">Conectar</button>
-        </form></div>`
+        <button onclick="sairHomologacao()" class="mt-3 px-4 py-2 border rounded-xl">Sair / demonstração</button>
+        </div><section class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
+        <h3 class="font-extrabold">Acesso Google à cópia de teste</h3>
+        <button onclick="conectarBancoGoogle()" class="px-5 py-3 rounded-xl bg-emerald-700 text-white font-bold">Preparar acesso Google</button>
+        <div id="googleButton"></div><p id="googleStatus" class="text-sm text-slate-600">Nenhuma senha precisa ser informada aqui.</p>
+        </section></div>`
     }
     // =========================================================================
     // 7. SIDEBAR, PERFIL E TROCA DINÂMICA DE TEMA POR MÓDULO
@@ -927,6 +937,7 @@
     };
 
     function navegar(modulo) {
+      if(EEMA.modo()==='oficial'&&!['inicio','configuracao','datashow'].includes(modulo)){mostrarToast('Módulo ainda em validação — abra o modo demonstração para conferir o layout.','warning');return}
       if(EEMA.modo()==='oficial'&&state.perfil==='professor'&&!['inicio','professor','datashow','configuracao'].includes(modulo)){mostrarToast('Acesso restrito à equipe pedagógica.','warning');return}
       state.modulo = modulo;
       state.dsAlunoNome = null;
@@ -953,7 +964,7 @@
         {id:'matriz',label:'Matriz e importação DED'}, {id:'banco',label:'Histórico e dossiês'},
         {sec:'Etapas de impressão'},{id:'bilhetes',label:'Central de documentos'},{id:'consolidado',label:'Consolidado pedagógico final'}
       ]:[{sec:'Meu trabalho'},{id:'inicio',label:'Meu painel'},{id:'professor',label:'Lançamentos por componente'},{id:'datashow',label:'Datashow — consulta'},{id:'configuracao',label:'Acesso e ano letivo'}];
-      nav.innerHTML = itens.map(it => {
+      nav.innerHTML = (EEMA.modo()==='oficial'?itens.filter(it=>it.id&&['inicio','configuracao','datashow'].includes(it.id)):itens).map(it => {
         if (it.sec) return `<div class="hide-on-collapse px-3 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-slate-500">${it.sec}</div>`;
         const ativo = state.modulo === it.id;
         return `
@@ -1565,7 +1576,7 @@
       const lista = lerJSON('mestra_estudantes_' + state.dsTurma, []);
       const dadosA = lista.find(a => normNome(a.nome) === nome) || {};
       const reg = garantirRegDS(nome);
-      const isProf = state.perfil === 'professor';
+      const isProf = state.perfil === 'professor' || (EEMA.modo()==='oficial'&&EEMA.bloqueado(state.dsTurma,state.dsTrimestre));
       const m = String(Math.floor(state.dsTimerSec / 60)).padStart(2, '0');
       const s = String(state.dsTimerSec % 60).padStart(2, '0');
 
@@ -1694,6 +1705,7 @@
     }
 
     function atualizarRegDS(mutator) {
+      if(EEMA.modo()==='oficial'&&EEMA.bloqueado(state.dsTurma,state.dsTrimestre)){mostrarToast('Conselho finalizado. Somente leitura.','warning');return}
       const chave = `${state.dsTurma}_${state.dsAlunoNome}_${state.dsTrimestre}`;
       const db = lerJSON('mestra_banco_registros', {});
       const reg = db[chave] || garantirRegDS(state.dsAlunoNome);
@@ -1788,6 +1800,7 @@
     }
 
     async function salvarAvancarDS(){
+      if(EEMA.modo()==='oficial'&&EEMA.bloqueado(state.dsTurma,state.dsTrimestre)){navegarAlunoDS(1);return}
       // Não criar avaliação artificial só por abrir o aluno.
       const reg=garantirRegDS(state.dsAlunoNome);
       if(!Object.keys(reg.criterios||{}).length){mostrarToast('Nenhum critério selecionado. O estudante continua pendente.','warning');navegarAlunoDS(1);return}
@@ -2245,6 +2258,7 @@
     }
 
     function abrirArquivoExterno(arquivo) {
+      if(EEMA.modo()==='oficial'){mostrarToast('Impressos em validação. Consulte o modo demonstração.','warning');return}
       window.open(arquivo, '_blank');
       mostrarToast(`Abrindo ${arquivo} em nova aba...`, 'info');
     }
@@ -2256,7 +2270,7 @@
       carregarPrefsVisuais();
       semearDadosDemoSeVazio();
       const u=EEMA.sessao();if(u){state.perfil=u.perfil;state.nomeProfAtivo=u.nome}
-      atualizaTurmasIntegradas();navegar('inicio');statusSincronizacao();
+      atualizaTurmasIntegradas();navegar(EEMA.modo()==='oficial'?'datashow':'inicio');statusSincronizacao();
     });
   </script>
 </body>

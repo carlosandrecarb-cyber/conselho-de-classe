@@ -1,0 +1,8 @@
+{
+  "name": "eema-conselho-integracao",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": { "test": "node tests/core.test.js && node --test tests/gateway.test.js tests/v2-compat.test.js" },
+  "engines": { "node": "22.x" },
+  "dependencies": { "google-auth-library": "^9.15.1" }
+}

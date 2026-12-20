@@ -28,7 +28,7 @@
   const ano=()=>Number(SS.getItem(VERSION+':ano')||S.getItem(VERSION+':ano')||new Date().getFullYear());
   const setAno=v=>{v=Number(v);if(!Number.isInteger(v)||v<2020||v>2100)throw Error('Ano letivo inválido');SS.setItem(VERSION+':ano',String(v));S.setItem(VERSION+':ano',String(v))};
   const sessao=()=>getJSON(SS,VERSION+':sessao',null);
-  const endpoint=()=>SS.getItem(VERSION+':endpoint')||'';
+  const endpoint=()=>SS.getItem(VERSION+':endpoint')==='/api/conselho'?'/api/conselho':'';
   const modo=()=>sessao()?.token&&endpoint()?'oficial':'demo';
   const scope=()=>modo()==='oficial'?encodeURIComponent(endpoint()+'|'+sessao().email):'demo';
   const prefix=(year=ano())=>VERSION+':'+scope()+':'+year+':';
@@ -60,9 +60,16 @@
     return {ano:ano(),turma:r.turma,trimestre:r.trimestre,estudante:norm(r.estudante),criterios:r.criterios,disciplina:r.criterios?.convivencia||'',atencao:r.criterios?.atencao||'',conversa:r.criterios?.conversa||'',interesse:r.criterios?.interesse||'',participacao:r.criterios?.participacao||'',aprendizagem:r.criterios?.aprendizagem||'',organizacao:r.criterios?.organizacao||'',atividades_sala:r.criterios?.ativ_sala||'',tarefa_casa:r.criterios?.tarefas_casa||'',presenca:r.criterios?.frequencia||'',caracteristica:r.conclusao||'',observacoes:r.observacoes||'',outras_situacoes:r.outrasSituacoes||'',acoes_escola:ESCOLA.join('; '),acoes_familia:orientacoes(r).join('; '),familiaManualIncluidas:r.familiaManualIncluidas||[],familiaManualExcluidas:r.familiaManualExcluidas||[]}
   }
   const parseLista=x=>Array.isArray(x)?x:String(x||'').split(';').map(y=>y.trim()).filter(Boolean);
+  const fraseChave=x=>limpa(x).replace(/[.。]+$/,'').toLowerCase();
+  function familiaLegado(r,criterios){
+    if(r.familiaManualIncluidas||r.familiaManualExcluidas)return {familiaManualIncluidas:r.familiaManualIncluidas||[],familiaManualExcluidas:r.familiaManualExcluidas||[]};
+    if(!String(r.acoes_familia||'').trim())return {familiaManualIncluidas:[],familiaManualExcluidas:[]};
+    const selecionadas=new Set(parseLista(r.acoes_familia).map(fraseChave)),auto=familia(criterios);
+    return {familiaManualIncluidas:FAMILIA.filter(x=>selecionadas.has(fraseChave(x))&&!auto.includes(x)),familiaManualExcluidas:auto.filter(x=>!selecionadas.has(fraseChave(x)))}
+  }
   function fromServer(t,n,trim,r){
     const criterios=r.criterios||{convivencia:r.disciplina,atencao:r.atencao,conversa:r.conversa,interesse:r.interesse,participacao:r.participacao,aprendizagem:r.aprendizagem,organizacao:r.organizacao,ativ_sala:r.atividades_sala,tarefas_casa:r.tarefa_casa,frequencia:r.presenca};
-    return normalizarReg({turma:t,estudante:norm(n),trimestre:trim,criterios,conclusao:r.caracteristica||r.conclusao||'',observacoes:r.observacoes||'',outrasSituacoes:r.outras_situacoes||r.outrasSituacoes||'',encEscola:parseLista(r.acoes_escola),familiaManualIncluidas:r.familiaManualIncluidas||[],familiaManualExcluidas:r.familiaManualExcluidas||[]})
+    return normalizarReg({turma:t,estudante:norm(n),trimestre:trim,criterios,conclusao:r.caracteristica||r.conclusao||'',observacoes:r.observacoes||'',outrasSituacoes:r.outras_situacoes||r.outrasSituacoes||'',encEscola:parseLista(r.acoes_escola),...familiaLegado(r,criterios)})
   }
   function nota(v){if(v===null||v===undefined||String(v).trim()==='')return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)&&n>=0&&n<=100?n:null}
   const AP='APROVADO(A)', PP='APROVADO(A) COM PROGRESSÃO PARCIAL', REP='REPROVADO(A)', PEND='NÃO CONFERIDO';
@@ -116,30 +123,44 @@
   const countPending=()=>Object.keys(pending()).length;
   let timer, inflight;
   function notify(){root.dispatchEvent?.(new CustomEvent('eema-sync',{detail:{pendentes:countPending(),modo:modo()}}))}
+  const getRev=(year,chave)=>getJSON(S,prefix(year)+'mestra_revisoes',{})[chave]||0;
+  const setRev=(year,chave,rev,escopo=scope())=>{const k=VERSION+':'+escopo+':'+year+':mestra_revisoes',m=getJSON(S,k,{});m[chave]=rev;S.setItem(k,JSON.stringify(m))};
+  const bloqueado=(turma,tri)=>ler('mestra_controles',{})[turma+'|'+tri]==='FINALIZADO';
   function enqueue(funcao,dados,identity,year=ano()){
     if(modo()!=='oficial'){notify();return {local:true,pendente:false}}
+    if(funcao!=='salvarAvaliacao'||sessao()?.perfil!=='supervisor')return {erro:'Esta etapa ainda não está habilitada no banco protegido'};
+    if(bloqueado(dados.turma,dados.trimestre))return {erro:'O Conselho já está finalizado; edição proibida'};
     const all=pending(),k=year+'|'+funcao+'|'+identity;
-    all[k]={id:root.crypto?.randomUUID?.()||Date.now()+'-'+Math.random(),funcao,dados,ano:year,key:k};
+    const chave=dados.turma+'|'+norm(dados.estudante)+'|'+dados.trimestre;
+    all[k]={id:root.crypto?.randomUUID?.()||Date.now()+'-'+Math.random(),funcao,dados,ano:year,key:k,chave,revisao:all[k]?.revisao??getRev(year,chave)};
     S.setItem(queueKey(),JSON.stringify(all));notify();clearTimeout(timer);timer=setTimeout(flush,700);return {local:true,pendente:true}
   }
-  async function request(funcao,dados,year=ano(),auth=true){
-    if(!endpoint())return {erro:'Modo de demonstração: não conectado à Planilha'};
-    try {
-      const res=await fetch(endpoint(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({funcao,dados,ano:year,token:auth?sessao()?.token:undefined})});
-      if(!res.ok)throw Error('HTTP '+res.status);const data=await res.json();
-      if(!data||typeof data!=='object')throw Error('Resposta inválida');
-      return data
-    }catch(e){return {erro:String(e.message||e)}}
+  async function request(funcao,dados,year=ano(),token=sessao()?.token){
+    if(!token)return {erro:'Sessão Google necessária'};
+    const m={carregarTudo:'carregarContextoIntegradoV2',carregarAvaliacoesTurma:'carregarContextoIntegradoV2',eemaV3Lote:'salvarDatashowLoteV2',sessaoV2:'sessaoV2'}[funcao];
+    if(!m)return {erro:'Operação ainda não habilitada no banco V2'};
+    try{
+      const res=await fetch('/api/conselho',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({funcao:m,dados,ano:year})});
+      const j=await res.json();if(!res.ok||j.sucesso!==true)return {erro:j.erro||'Banco não confirmou a operação',codigo:j.codigo};
+      return m==='sessaoV2'?j:{sucesso:true,...j.dados}
+    }catch(e){return {erro:'Sem confirmação do banco. Rascunhos preservados.'}}
   }
   async function doFlush(){
     if(modo()!=='oficial')return {erro:'Sem sessão oficial'};
-    const all=pending(),ops=Object.values(all).slice(0,50);if(!ops.length)return {sucesso:true};
-    const r=await request('eemaV3Lote',{operacoes:ops});
+    const guardaFila=queueKey(),guardaEscopo=scope(),all=getJSON(S,guardaFila,{}),first=Object.values(all)[0];if(!first)return {sucesso:true};
+    if(first.funcao!=='salvarAvaliacao')return {erro:'Há operações da versão antiga; preservadas para revisão manual'};
+    const ops=Object.values(all).filter(x=>x.ano===first.ano&&x.funcao==='salvarAvaliacao').slice(0,10);
+    const r=await request('eemaV3Lote',{operacoes:ops},first.ano);
     if(r?.sucesso!==true||!Array.isArray(r.confirmados)){notify();return {erro:r?.erro||'Servidor não confirmou a gravação'}}
-    const atual=pending();for(const o of ops)if(r.confirmados.includes(o.id)&&atual[o.key]?.id===o.id)delete atual[o.key];
-    S.setItem(queueKey(),JSON.stringify(atual));notify();
-    if(Object.keys(atual).length&&ops.every(o=>r.confirmados.includes(o.id)))setTimeout(flush,0);
-    return r
+    const atual=getJSON(S,guardaFila,{});
+    for(const o of ops)if(r.confirmados.includes(o.id)&&r.revisoes?.[o.id]){
+      const rev=r.revisoes[o.id].revisao;setRev(o.ano,o.chave,rev,guardaEscopo);
+      if(atual[o.key]?.id===o.id)delete atual[o.key];
+      else if(atual[o.key]?.revisao===o.revisao)atual[o.key].revisao=rev;
+    }
+    S.setItem(guardaFila,JSON.stringify(atual));notify();
+    if(scope()===guardaEscopo&&Object.keys(atual).length&&ops.every(o=>r.confirmados.includes(o.id)))setTimeout(flush,0);
+    const falhas=r.falhas||[];return falhas.length?{...r,erro:falhas.map(x=>x.codigo).join(', ')+' — registros locais preservados'}:r
   }
   function flush(){
     if(inflight)return inflight;
@@ -147,11 +168,13 @@
     inflight=(root.navigator?.locks?.request?root.navigator.locks.request(queueKey(),task):task()).finally(()=>{inflight=null});
     return inflight
   }
-  async function login(url,email,password){
-    if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url))return {erro:'Informe a URL /exec do Apps Script de teste'};
-    SS.setItem(VERSION+':endpoint',url);const r=await request('eemaV3Login',{email,password},ano(),false);
-    if(r?.sucesso!==true||!r.token||r.versao!==VERSION){SS.removeItem(VERSION+':endpoint');return {erro:r?.erro||'API integrada não instalada'}};
-    SS.setItem(VERSION+':sessao',JSON.stringify({token:r.token,email:r.email,nome:r.nome,perfil:r.perfil,turmas:r.turmas||[],componentes:r.componentes||[]}));notify();return r
+  async function loginGoogle(token){
+    if(typeof token!=='string'||!token)return {erro:'Credencial Google ausente'};
+    const r=await request('sessaoV2',null,ano(),token);
+    if(r?.sucesso!==true||!r.email||!['ESPECIALISTA','PROFESSOR'].includes(r.perfil))return {erro:r?.erro||'Acesso não autorizado'};
+    if(r.perfil!=='ESPECIALISTA')return {erro:'A participação docente ainda está em homologação; acesso de teste reservado ao especialista'};
+    const u={token,email:r.email,nome:r.nome,perfil:'supervisor',turmas:r.turmas||[],componentes:[]};
+    SS.setItem(VERSION+':endpoint','/api/conselho');SS.setItem(VERSION+':sessao',JSON.stringify(u));notify();return {...r,perfil:u.perfil}
   }
   function logout(){SS.removeItem(VERSION+':sessao');SS.removeItem(VERSION+':endpoint');notify()}
   function usarDemo(){logout();seedDemo()}
@@ -171,16 +194,17 @@
   }
   function applyData(data){
     if(countPending())return false; // never replace draft with older server data
-    if(!data||data.erro)return false;
+    if(!data||data.erro||data.ano&&Number(data.ano)!==ano())return false;
     if(Array.isArray(data.turmas))gravar('mestra_turmas',data.turmas);
+    if(data.revisoes)gravar('mestra_revisoes',data.revisoes);if(data.controles)gravar('mestra_controles',data.controles);
     if(Array.isArray(data.lotacao))gravar('mestra_lotacao_tabela',data.lotacao);
     for(const [field,pre] of [['estudantes','mestra_estudantes_'],['resultadosTrimestrais','mestra_resultados_'],['resultadosFinais','mestra_resultados_final_'],['pontos','mestra_pontos_'],['matrizesProfessor','mestra_prof_']])
       for(const [k,v] of Object.entries(data[field]||{}))gravar(pre+k,v);
     for(const [t,v] of Object.entries(data.atasFinais||{}))gravar('mestra_ata_final_'+t,v);
-    if(data.avaliacoes){const db=ler('mestra_banco_registros',{});for(const [t,als] of Object.entries(data.avaliacoes))for(const [n,ts] of Object.entries(als))for(const [tri,r] of Object.entries(ts))db[t+'_'+norm(n)+'_'+tri]=fromServer(t,n,tri,r);gravar('mestra_banco_registros',db)}
+    if(data.avaliacoes){const db=data.revisoes?{}:ler('mestra_banco_registros',{});for(const [t,als] of Object.entries(data.avaliacoes))for(const [n,ts] of Object.entries(als))for(const [tri,r] of Object.entries(ts))db[t+'_'+norm(n)+'_'+tri]=fromServer(t,n,tri,r);gravar('mestra_banco_registros',db)}
     return true
   }
-  async function sync(){if(modo()==='demo'){seedDemo();return {demo:true}}const sent=await flush();if(sent?.erro||countPending())return {erro:'Há alterações ainda não confirmadas. Elas permanecem guardadas neste navegador.'};const data=await request('carregarTudo',null);if(!data.erro)applyData(data);return data}
+  async function sync(){if(modo()==='demo'){seedDemo();return {demo:true}}const sent=await flush();if(sent?.erro||countPending())return {erro:'Há alterações ainda não confirmadas. Elas permanecem guardadas neste navegador.'};const antes=scope(),data=await request('carregarTudo',null);if(data.erro)return data;if(scope()!==antes||!applyData(data))return {erro:'Consulta não aplicada para preservar a sessão e as alterações locais.'};return data}
   if(root.addEventListener){root.addEventListener('online',()=>flush());root.addEventListener('focus',()=>{if(modo()==='oficial'&&countPending())flush()})}
-  root.EEMA={VERSION,TRIM,COMPONENTES,SIGLAS,SEM_PENDENCIA,ESCOLA,FAMILIA,CRITERIOS,AP,PP,REP,PEND,norm,limpa,esc,ano,setAno,sessao,endpoint,modo,key,getRaw,setRaw,ler,gravar,keys,turmas,nivel,familia,orientacoes,normalizarReg,dadosReg,fromServer,nota,normalizarFinal,deliberar,enqueue,flush,countPending,request,login,logout,usarDemo,seedDemo,applyData,sync};
+  root.EEMA={VERSION,TRIM,COMPONENTES,SIGLAS,SEM_PENDENCIA,ESCOLA,FAMILIA,CRITERIOS,AP,PP,REP,PEND,norm,limpa,esc,ano,setAno,sessao,endpoint,modo,key,getRaw,setRaw,ler,gravar,keys,turmas,nivel,familia,orientacoes,normalizarReg,dadosReg,fromServer,nota,normalizarFinal,deliberar,enqueue,flush,countPending,request,loginGoogle,bloqueado,logout,usarDemo,seedDemo,applyData,sync};
 })(globalThis);
