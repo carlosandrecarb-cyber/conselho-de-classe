@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EEMA — Consolidado pedagógico</title>
-<script src="eema-integracao.js"></script><script>if(EEMA.modo()==='oficial'){location.replace('index.html');}</script>
+<script src="eema-integracao.js"></script><script>if(EEMA.modo()==='oficial'&&!EEMA.resultadosEditaveis()){location.replace('index.html');}</script>
 <style>
 :root{--ink:#153c37;--muted:#49615b;--green:#205d50;--green-bg:#ebf4ef;--blue:#2e526b;--blue-bg:#eef4fa;--line:#c5dcd0}
 *{box-sizing:border-box}body{margin:0;background:#eef2f1;color:var(--ink);font:14px Arial,sans-serif}.toolbar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #cbd7ce;padding:15px 22px;display:flex;flex-wrap:wrap;align-items:end;gap:12px;box-shadow:0 2px 10px #123a3020}.toolbar label{font-size:12px;font-weight:bold;display:flex;flex-direction:column;gap:6px}.toolbar select,.toolbar input,.toolbar button{padding:10px;border:1px solid #bdccc4;border-radius:8px;font:inherit;background:#fff;color:#173d36}.toolbar button.primary{background:#205d50;color:#fff;border-color:#205d50;font-weight:bold}.toolbar button{cursor:pointer}.toolbar button:disabled{opacity:.5;cursor:not-allowed}.toolbar h1{font-size:17px;margin:0;align-self:center}.toolbar a{color:#205d50;font-size:13px;align-self:center}.notice{padding:12px 24px;font-size:13px;background:#fff5d7;border-bottom:1px solid #d7b16c;color:#6c4917}.pages{padding:18px}.report{width:210mm;min-height:297mm;background:white;margin:0 auto 18px;padding:8mm 9mm 7mm;box-shadow:0 5px 20px #29463a24;display:flex;flex-direction:column;gap:2mm;color:#153c37;font-size:9.3pt;line-height:1.13}
@@ -52,7 +52,7 @@ function report(aluno,t,term){
  <section class="card"><div class="cardhead blue">PARECER E ENCAMINHAMENTOS</div><div class="cardbody"><p class="parecer">${e(p)}</p><div class="actiongrid">${actionCard('AÇÕES DA ESCOLA',EEMA.ESCOLA,r?EEMA.ESCOLA:[])}${actionCard('PARA A FAMÍLIA',EEMA.FAMILIA,r?EEMA.orientacoes(r):[],true)}</div><div class="legend">Os itens assinalados são os encaminhamentos indicados para o(a) estudante.</div></div></section>
  <section class="card"><div class="cardhead">RESULTADO FINAL POR COMPONENTE CURRICULAR</div><div class="cardbody"><div class="components">${listComp}</div></div></section>
  <section class="result ${f.status===EEMA.PP?'pp':f.status===EEMA.REP?'rep':f.status===EEMA.PEND?'pendente':''}"><small>SITUAÇÃO FINAL DO(A) ESTUDANTE | ${EEMA.ano()}</small><h2>${e(f.status)}</h2>${extra?'<div class="resumo">'+e(extra)+'</div>':''}<div class="msg">${e(msg)}</div></section>
- <div class="signature">Equipe Pedagógica / Especialista</div><footer class="foot">${EEMA.modo()==='demo'?'AMOSTRA PARA VALIDAÇÃO | Dados fictícios':'Escola Estadual Mestra Aurora'}</footer></article>`
+ <div class="signature">Equipe Pedagógica / Especialista</div><footer class="foot">${EEMA.modo()==='demo'?'AMOSTRA PARA VALIDAÇÃO | Dados fictícios':'HOMOLOGAÇÃO | Conferência do resultado — não emitido oficialmente'}</footer></article>`
 }
 function render(){
  incomplete=0;overflow=0;const term=$('term').value,t=$('class').value;
@@ -66,6 +66,6 @@ function notice(n){$('notice').textContent=(EEMA.modo()==='demo'?'DEMONSTRAÇÃO
 $('year').onchange=()=>{try{EEMA.setAno($('year').value);init()}catch(err){alert(err.message)}};
 $('term').onchange=render;$('class').onchange=()=>{fillStudents();render()};$('student').onchange=render;
 $('refresh').onclick=async()=>{if(EEMA.modo()==='demo'){alert('Demonstração local. Configure uma implantação de teste no painel.');return}const r=await EEMA.sync();if(r.erro)alert(r.erro);const term=$('term').value;init();$('term').value=term;render()};
-$('print').onclick=()=>{if((incomplete||EEMA.countPending())&&!confirm('Existem registros incompletos ou pendentes. Deseja imprimir a prévia mesmo assim? Os dados ausentes serão identificados no documento.'))return;window.print()};
-init();
+$('print').onclick=()=>{if(EEMA.countPending()){alert('Aguarde a confirmação do banco antes de imprimir.');return}if((incomplete||EEMA.countPending())&&!confirm('Existem registros incompletos ou pendentes. Deseja imprimir a prévia mesmo assim? Os dados ausentes serão identificados no documento.'))return;window.print()};
+init();if(EEMA.modo()==='oficial')EEMA.sync().then(r=>{if(r.erro){$('print').disabled=true;alert(r.erro)}else init()});
 </script></body></html>

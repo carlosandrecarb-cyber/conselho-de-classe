@@ -1,9 +1,12 @@
 # Conselho de Classe EEMA — integração em homologação
 
+**Atualização: matriz de resultados integrada em código.** `EEMA_Instalacao_Integrada.gs` é o arquivo único para a cópia isolada; `prepararSistemaIntegradoEEMA` prepara a consulta histórica e a escrita de resultados na cópia. Nenhum dado real é enviado automaticamente. A aba V2_RESULTADOS recebe revisões completas por estudante, etapa e componente, com auditoria e notas originais e deliberações separadas. As telas de matriz, bilhetes, espelho, ata gerada e consolidado consultam os resultados. A edição qualitativa histórica, observações complementares da ata e participação docente continuam bloqueadas. Ver INICIO_SIMPLES.md. Os dados oficiais continuam intocados e a autenticação e importação de arquivos reais ainda não foram validadas.
+
+
 **Não mesclar nem publicar em produção. Nenhuma alteração no banco oficial foi realizada.**
 
 ## Instalação simplificada
-Para evitar que o responsável execute vários diagnósticos e edite funções isoladas, ver [INICIO_SIMPLES.md](INICIO_SIMPLES.md). O arquivo único gerado, `apps-script/EEMA_Configuracao_Unica.gs`, prepara somente a consulta histórica protegida em projeto separado vinculado à cópia. Nenhuma rota de escrita é oferecida. As instruções técnicas abaixo são para desenvolvimento posterior, não uma sequência de tarefas a executar agora.
+Para evitar que o responsável execute vários diagnósticos e edite funções isoladas, ver [INICIO_SIMPLES.md](INICIO_SIMPLES.md). O arquivo `apps-script/EEMA_Configuracao_Unica.gs` é a alternativa de consulta histórica protegida. O novo `apps-script/EEMA_Instalacao_Integrada.gs` oferece também resultados em uma cópia, mantendo o histórico somente leitura. As instruções técnicas abaixo são para desenvolvimento posterior, não uma sequência de tarefas a executar agora.
 
 ## Situação
 A estrutura V2 protegida do Apps Script fornecida pelo responsável permanece a referência. Ela já possui autorização por e-mail e turma, revisão de cada avaliação, bloqueio do conselho finalizado e auditoria. O protótipo anterior de autenticação por senha e banco paralelo foi descartado.
@@ -39,8 +42,8 @@ Conferência específica disponível ao desenvolvimento (não exigir repetição
 - V2_ANO_BASE continua obrigatório na cópia. Não alterar propriedades da planilha oficial.
 - Resultado geral isolado não é convertido em aprovação/reprovação de componentes. A informação original com progressão parcial sem componentes fica pendente de conferência.
 
-## Estrutura proposta para notas e deliberações (ainda não instalada)
-Manter as dez colunas de V2_RESULTADOS e, após confirmar o modelo, acrescentar NotaOriginal, NotaConselho, SituacaoOriginal, DecisaoConselho, Justificativa, Origem e ReferenciaFonte. Identidade: Ano + Turma + EstudanteID + Componente + Etapa. Não usar número da chamada como identificador estável. Se não houver ID, criar uma correspondência explícita em cópia de teste antes de migrar.
+## Estrutura de notas e deliberações (implementada em código, ainda não instalada no banco oficial)
+Manter as dez colunas de V2_RESULTADOS e, apenas na cópia, acrescentar NotaOriginal, NotaConselho, SituacaoOriginal, DecisaoConselho, Justificativa, Origem, ReferenciaFonte, OperacaoID e RegistroJSON. Cada revisão acrescenta um bloco de nove componentes (JSON em uma linha), conservando as anteriores. A tabela V2_MATRICULAS_INTEGRADAS fornece IDs persistentes na cópia para os participantes históricos. Identidade: Ano + Turma + EstudanteID + Componente + Etapa. Não usar número da chamada como identificador estável. Se não houver ID, criar uma correspondência explícita em cópia de teste antes de migrar.
 
 apps-script/EEMA_V2_Plano_Resultados.gs é somente leitura: exige ano legado explicitamente validado na cópia, associa notas e situações por matrícula/etapa/componente, conserva nota zero e a situação da fonte, aponta linhas sem matrícula/ID, etapas desconhecidas, notas inválidas e duplicidades. Os resultados gerais permanecem candidatos separados, não confirmados. Não há rota pública ou rotina de escrita desses candidatos. V2_RESULTADOS permanece intacta.
 
@@ -55,6 +58,8 @@ apps-script/EEMA_V2_Plano_Resultados.gs é somente leitura: exige ano legado exp
 
 ## Testes
 npm run gerar:servidor — recompõe o arquivo único de consulta histórica.
-npm test — regras, gateway, compatibilidade V2 e configuração única (18 testes Node, além das verificações do núcleo, com dados fictícios e dependências simuladas).
+npm test — regras, gateway, compatibilidade V2 e configuração única (25 testes Node, além das verificações do núcleo, com dados fictícios e dependências simuladas).
 node --check api/conselho.js — sintaxe do gateway (a biblioteca Google será instalada na build Vercel; não executada localmente).
-tests/smoke.py — teste visual/PDF pendente, depende de Chromium/Playwright e de servidor local.
+npm run gerar:integrado — recompõe o servidor único integrado.
+
+tests/smoke.py — tentativa de execução bloqueada: /usr/lib/chromium/chromium não está disponível no ambiente. Validação visual/PDF e OAuth de ponta a ponta pendentes.

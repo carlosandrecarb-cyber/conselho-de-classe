@@ -125,7 +125,7 @@
     <button class="btn-acao" id="btnGerar" style="background:#4f46e5;" onclick="buscarEGerar()">
       <i class="fa-solid fa-cloud-arrow-down"></i> Buscar na Planilha e Gerar
     </button>
-    <button class="btn-acao" onclick="window.print()">
+    <button class="btn-acao" onclick="if(EEMA.countPending()){alert('Aguarde a confirmação do banco.')}else window.print()">
       <i class="fa-solid fa-print"></i> Imprimir
     </button>
     <button class="btn-acao" style="background:#ef4444;" onclick="window.close()">
@@ -138,13 +138,13 @@
     <h3 style="text-align:center; color:#475569; margin-top:50px;">Selecione a turma e clique em "Buscar na Planilha e Gerar".</h3>
   </div>
 
-  <script src="eema-integracao.js"></script><script>if(EEMA.modo()==='oficial'){location.replace('index.html');}</script>
+  <script src="eema-integracao.js"></script><script>if(EEMA.modo()==='oficial'&&!EEMA.resultadosEditaveis()){location.replace('index.html');}</script>
   <script>
     EEMA.seedDemo();
 
     const turmasGlobais = EEMA.turmas();
     const selTurma = document.getElementById("selTurma");
-    turmasGlobais.forEach(t => selTurma.innerHTML += `<option value="${t}">${t}</option>`);
+    turmasGlobais.forEach(t => selTurma.innerHTML += `<option value="${EEMA.esc(t)}">${EEMA.esc(t)}</option>`);
 
     const componentes = [
       "Arte", "Ciências", "Educação Física", "Ensino Religioso", "Geografia",
@@ -162,7 +162,7 @@
     document.getElementById("inpAno").value=EEMA.ano();document.getElementById("inpAno").readOnly=true;
     async function buscarEGerar(){
       const btn=document.getElementById("btnGerar");btn.disabled=true;
-      const r=await EEMA.sync();gerarBilhetes();if(r.erro)document.getElementById("statusBar").innerText+=" — dados locais: "+r.erro;btn.disabled=false;
+      const r=await EEMA.sync();if(r.erro){document.getElementById("statusBar").innerText=r.erro;document.getElementById("relatorioContainer").textContent="Não foi possível confirmar os dados.";btn.disabled=false;return}gerarBilhetes();btn.disabled=false;
     }
     function gerarBilhetes() {
       const turma = selTurma.value;
@@ -177,7 +177,7 @@
       alunosRaw.forEach(a => { const n = normNome(a.nome); if (n && !vistos.has(n)) { vistos.add(n); alunos.push(n); } });
 
       if (alunos.length === 0) {
-        container.innerHTML = `<h3 style="text-align:center; color:#dc2626; margin-top:50px;">Nenhum estudante encontrado na turma ${turma}.</h3>`;
+        container.innerHTML = `<h3 style="text-align:center; color:#dc2626; margin-top:50px;">Nenhum estudante encontrado na turma ${EEMA.esc(turma)}.</h3>`;
         return;
       }
 
@@ -276,7 +276,7 @@
               <img src="https://i.ibb.co/Mk85hWrs/LOGO-MESTRA-AURORA-2.png" alt="Logo EEMA">
               <div>
                 <h2>Escola Estadual Mestra Aurora</h2>
-                <p>Comunicado Oficial de Resultados de Aprendizagem</p>
+                <p>${EEMA.modo()==='oficial'?'Homologação — comunicado para conferência':'Comunicado de Resultados de Aprendizagem'}</p>
               </div>
             </div>
           </div>

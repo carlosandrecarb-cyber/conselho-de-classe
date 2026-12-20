@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Matriz de resultados — EEMA</title>
-<script src="eema-integracao.js"></script><script>if(EEMA.modo()==='oficial'){location.replace('index.html');}</script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="eema-integracao.js"></script><script src="resultados-core.js"></script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font:14px Arial,sans-serif;background:#f1f5f3;color:#173c34}header{padding:18px 24px;background:#fff;border-bottom:1px solid #c7d8ce;display:flex;align-items:center;gap:18px;flex-wrap:wrap}header h1{margin:0;font-size:20px}header a{color:#205d50}.controls{display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:16px 24px;background:#fff;border-bottom:1px solid #c7d8ce}.controls label,.import label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:bold}input,select,button{font:inherit;padding:9px;border:1px solid #b3c9bc;border-radius:8px;background:white;color:#173c34}button{cursor:pointer;font-weight:bold}.primary{background:#205d50;color:#fff;border-color:#205d50}button:disabled{opacity:.5;cursor:not-allowed}.import{margin:16px 24px;background:#fff;border-radius:14px;padding:16px;border:1px solid #cad8cf;display:flex;gap:14px;flex-wrap:wrap;align-items:end}.import p{flex:1 1 100%;margin:0;color:#50675e;font-size:13px}#status{margin:12px 24px;padding:12px;background:#ebf4ef;border-radius:8px;font-size:13px}.warning{color:#79501d;background:#fff3d5!important}.wrap{margin:16px 24px;overflow:auto;border-radius:12px;border:1px solid #cfddd5;background:white}table{border-collapse:separate;border-spacing:0;width:100%;min-width:1430px}th,td{border-bottom:1px solid #dce5de;border-right:1px solid #e1e8e3;text-align:center;padding:7px;vertical-align:middle}th{background:#e7f1eb;position:sticky;top:0;z-index:2;color:#205d50;font-size:12px}th:first-child,td:first-child{position:sticky;left:0;background:#f8faf8;z-index:1;text-align:left;min-width:195px}.cell{border:1px solid #d1ded5;border-radius:8px;background:#fafcfb;padding:5px;display:flex;flex-direction:column;gap:5px}.cell input{width:100%;min-width:65px;padding:6px}.cell select{font-size:11px;width:100%;padding:6px;min-width:100px}.cell small{font-size:10px}.cell.pp{background:#fff2d5;border-color:#e1bd73}.cell.rep{background:#e2e7e9;border-color:#aebdc4}.cell.pending{background:#f0f2f3;color:#60706b}.cell .alterado{font-weight:bold;color:#216e57}.badge{display:block;border-radius:7px;font-weight:bold;font-size:11px;background:#e6f0e9;padding:7px}.badge.pp{background:#fae5bb;color:#72460e}.badge.rep{background:#dce4e6;color:#394a50}.badge.pending{background:#f0f2f3;color:#47545b}.student-actions{display:flex;gap:4px;margin-top:7px;flex-wrap:wrap}.student-actions button{font-size:11px;padding:5px}.print-title{display:none}.divergencia{color:#79501d;font-size:11px;font-weight:bold;line-height:1.3}.muted{color:#60756a;font-size:12px}
 @page{size:A4 landscape;margin:7mm}@media print{body{background:#fff;font-size:9px}.controls,.import,header a,#status,.student-actions{display:none!important}header{padding:0 0 3mm;border-bottom:1px solid #cad7d0;display:block}header h1{font-size:14px}.print-title{display:block;font-size:10px}.wrap{margin:0;overflow:visible;border:none}table{min-width:0;font-size:8px;table-layout:fixed}th,td{position:static!important;padding:3px;border:1px solid #cbd5cf;min-width:0!important}.cell{padding:1px;border:none;gap:1px;break-inside:avoid}.cell input,.cell select{border:0;padding:1px;font-size:8px;min-width:0;appearance:none;width:100%}.cell small,.divergencia,.badge{font-size:8px}.badge{padding:2px}tr{break-inside:avoid}thead{display:table-header-group}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -27,44 +27,46 @@ function render(){
  const f=final(),db=f?finalDb():trimDb(),points=pointsDb();$('head').innerHTML='<tr><th>Estudante</th>'+E.COMPONENTES.map(c=>'<th>'+esc(c)+'</th>').join('')+(f?'<th>Situação final</th>':'')+'</tr>';
  $('body').innerHTML=students().map(a=>{const n=a.nome;const r=f?E.normalizarFinal(db[n]||{},points[n]||{}):null;const s=r?.status;
  const cols=E.COMPONENTES.map(c=>{
-  const special=f&&E.SEM_PENDENCIA.has(c);const item=r?.componentes[c];const nt=item?.nota??E.nota(points[n]?.[c]);
+  const special=f&&E.SEM_PENDENCIA.has(c);const item=r?.componentes[c]||E.ler('mestra_registros_resultados',{})[turma()+'|'+n+'|'+fase()]?.componentes?.[c];const nt=item?.nota??E.nota(points[n]?.[c]);
   const st=f?(item?.situacao||E.PEND):(db[n]?.[c]||E.PEND);
   const classes=st==='PROGRESSÃO PARCIAL'||st==='REC'||st==='EI'?'pp':st===E.REP?'rep':st===E.PEND?'pending':'';
   const opts=f?[[E.PEND,'Não conferido'],[E.AP,'Aprovado(a)'],[E.AP+' PELO CONSELHO','Aprovado pelo Conselho'],['PROGRESSÃO PARCIAL','Não aprovado'],[E.REP,'Não aprovado (retenção)']]:[[E.PEND,'Não conferido'],['APROVADO','Aprovado(a)'],[fase()==='Estudos Independentes'?'EI':'REC',fase()==='Estudos Independentes'?'Estudos Independentes':'Recuperação']];
-  const readonly=(!allowed(c)||f&&teacher()||special);
+  const readonly=(!E.resultadosEditaveis()||E.bloqueado(turma(),fase())||!allowed(c)||f&&teacher()||special);
   return '<td><div class="cell '+classes+'">'+(special?'<strong>'+esc(E.AP)+'</strong>':'<input type="number" min="0" max="100" step=".1" value="'+(nt??'')+'" aria-label="Nota de '+esc(c)+'" data-student="'+esc(n)+'" data-comp="'+esc(c)+'" data-kind="nota" '+(readonly||teacher()?'disabled':'')+'><select aria-label="Situação de '+esc(c)+'" data-student="'+esc(n)+'" data-comp="'+esc(c)+'" data-kind="situacao" '+(readonly?'disabled':'')+'>'+opts.map(([v,l])=>'<option value="'+esc(v)+'" '+(v===st?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select>')+(item?.alterado?'<small class="alterado">Alterado pelo Conselho</small>':'')+(item?.divergencia?'<small class="divergencia">Divergência entre fontes: '+esc(item.divergencia)+'</small>':'')+'</div></td>'
  }).join('');
  const badge=s===E.PP?'pp':s===E.REP?'rep':s===E.PEND?'pending':'';
- return '<tr><td><strong>'+esc(n)+'</strong>'+(f&&!teacher()?'<div class="student-actions"><button data-student="'+esc(n)+'" data-action="aprovar">Aprovar todos</button><button data-student="'+esc(n)+'" data-action="reprovar">Não aprovar todos</button><button data-student="'+esc(n)+'" data-action="reprovarFinal">Reprovar estudante</button></div>':'')+'</td>'+cols+(f?'<td><span class="badge '+badge+'">'+esc(s)+'</span></td>':'')+'</tr>'
+ return '<tr><td><strong>'+esc(n)+'</strong>'+(f&&!teacher()&&E.resultadosEditaveis()&&!E.bloqueado(turma(),fase())?'<div class="student-actions"><button data-student="'+esc(n)+'" data-action="aprovar">Aprovar todos</button><button data-student="'+esc(n)+'" data-action="reprovar">Não aprovar todos</button><button data-student="'+esc(n)+'" data-action="reprovarFinal">Reprovar estudante</button></div>':'')+'</td>'+cols+(f?'<td><span class="badge '+badge+'">'+esc(s)+'</span></td>':'')+'</tr>'
  }).join('');
- $('printTitle').textContent='Ano letivo '+E.ano()+' • Turma '+turma()+' • '+fase()+' — Espelho de conferência';
+ $('printTitle').textContent='Ano letivo '+E.ano()+' • Turma '+turma()+' • '+fase()+' — Espelho de conferência (homologação)';
+ if(!E.resultadosEditaveis()||E.bloqueado(turma(),fase()))document.querySelector('.import').style.display='none';else if(!teacher())document.querySelector('.import').style.display='';
  if(!students().length)msg('Nenhum estudante na turma selecionada. Cadastre ou sincronize os estudantes.',true)
 }
-function saveFinal(n,r){const db=finalDb();db[n]=r;E.gravar('mestra_resultados_final_'+turma(),db);E.enqueue('salvarResultadosGerais',{turma:turma(),trimestre:'FINAL',avaliacoes:{[n]:r}},turma()+'|FINAL|'+n);msg('Alteração guardada localmente; o banco confirmará a gravação.')}
-function saveTrim(n,c,st,pt){
- const db=trimDb(),p=pointsDb();db[n]??={};db[n][c]=st;E.gravar('mestra_resultados_'+turma()+'_'+fase(),db);
- E.enqueue('salvarResultadosGerais',{turma:turma(),trimestre:fase(),avaliacoes:{[n]:{[c]:st}}},turma()+'|'+fase()+'|'+n+'|'+c);
- if(pt!==undefined){p[n]??={};p[n][c]=pt;E.gravar('mestra_pontos_'+turma()+'_'+fase(),p);if(!teacher())E.enqueue('salvarPontos',{turma:turma(),trimestre:fase(),pontos:{[n]:{[c]:pt}}},turma()+'|'+fase()+'|'+n+'|'+c)}
- msg('Alteração guardada localmente; sincronização automática.');
+function registro(n){
+ const k=turma()+'|'+n+'|'+fase(),r=E.ler('mestra_registros_resultados',{})[k];if(r)return r;
+ if(E.modo()!=='demo')return {};
+ const d=final()?E.normalizarFinal(finalDb()[n]||{},pointsDb()[n]||{}):null;
+ return {componentes:Object.fromEntries(E.COMPONENTES.map(c=>[c,{notaOriginal:d?.componentes[c]?.nota??pointsDb()[n]?.[c]??null,situacaoOriginal:d?.componentes[c]?.situacao??trimDb()[n]?.[c]??E.PEND}]))};
+}
+function saveChanges(n,mudancas){
+ if(!E.resultadosEditaveis()||E.bloqueado(turma(),fase()))throw Error('Esta etapa está somente para consulta.');
+ const r=EEMAResultados.aplicar(registro(n),fase(),mudancas),k=turma()+'|'+n+'|'+fase();
+ const q=E.enqueue('salvarResultado',{turma:turma(),trimestre:fase(),estudante:n,mudancas},k);
+ if(q.erro)throw Error(q.erro);
+ const reg=E.ler('mestra_registros_resultados',{});reg[k]=r;E.gravar('mestra_registros_resultados',reg);
+ if(final()){const db=finalDb();db[n]=r;E.gravar('mestra_resultados_final_'+turma(),db)}
+ else{const db=trimDb();db[n]=Object.fromEntries(E.COMPONENTES.map(c=>[c,r.componentes[c].situacao]));E.gravar('mestra_resultados_'+turma()+'_'+fase(),db)}
+ const p=pointsDb();p[n]=Object.fromEntries(E.COMPONENTES.map(c=>[c,r.componentes[c].nota]));E.gravar('mestra_pontos_'+turma()+'_'+fase(),p);
+ msg(E.modo()==='demo'?'Alteração registrada na demonstração.':'Alteração em fila; aguardando confirmação do banco.');
 }
 $('body').addEventListener('change',ev=>{
- const x=ev.target,n=x.dataset.student,c=x.dataset.comp,k=x.dataset.kind;if(!n||!c||!k||!allowed(c)||teacher()&&(final()||k==='nota'))return;
- if(final()){
-  let r=E.normalizarFinal(finalDb()[n]||{},pointsDb()[n]||{});
-  try{if(k==='nota')r=E.deliberar(r,c,'nota',x.value);else r=E.deliberar(r,c,'situacao',x.value===E.AP?E.AP+' PELO CONSELHO':x.value===E.REP?'PROGRESSÃO PARCIAL':x.value);saveFinal(n,r)}catch(err){alert(err.message)}
- }else{
-  const db=trimDb();
-  if(k==='nota'){
-   const nval=E.nota(x.value);if(nval===null){alert('Informe uma nota válida de 0 a 100');render();return}
-   const limite=fase()==='1º Trimestre'?20:fase()==='2º Trimestre'?36:60;
-   saveTrim(n,c,nval>=limite?'APROVADO':fase()==='Estudos Independentes'?'EI':'REC',nval)
-  }else saveTrim(n,c,x.value,undefined)
- }
- render()
+ const x=ev.target,n=x.dataset.student,c=x.dataset.comp,k=x.dataset.kind;if(!n||!c||!k||!allowed(c)||teacher())return;
+ try{let valor=k==='nota'?E.nota(x.value):x.value;if(k==='nota'&&valor===null)throw Error('Informe nota válida.');if(final()&&k==='situacao'){if(valor===E.AP)valor=EEMAResultados.AC;if(valor===E.REP)valor=EEMAResultados.PC}saveChanges(n,[{tipo:k,componente:c,valor}])}catch(err){msg(err.message,true)}render()
 });
-$('body').addEventListener('click',ev=>{const b=ev.target.closest('[data-action]');if(!b||teacher()||!final())return;const n=b.dataset.student;let r=E.normalizarFinal(finalDb()[n]||{},pointsDb()[n]||{});
- if(b.dataset.action==='aprovar')r=E.deliberar(r,null,'todos_aprovar');else if(b.dataset.action==='reprovarFinal'){if(r.status===E.PEND){alert('Confira todos os componentes antes da decisão final.');return}const justificativa=prompt('Informe o motivo da reprovação definida pelo Conselho.');if(!justificativa?.trim())return;r=E.normalizarFinal({...r,decisaoFinal:E.REP,justificativaFinal:justificativa.trim()})}else for(const c of E.COMPONENTES)if(!E.SEM_PENDENCIA.has(c))r=E.deliberar(r,c,'situacao','PROGRESSÃO PARCIAL');
- saveFinal(n,r);render()
+$('body').addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-action]');if(!b||teacher()||!final())return;
+ try{let valor=b.dataset.action==='aprovar'?'APROVAR_TODOS':b.dataset.action==='reprovar'?'NAO_APROVAR_TODOS':E.REP,motivo='';
+ if(valor===E.REP){motivo=prompt('Informe o motivo da reprovação definida pelo Conselho.');if(!motivo?.trim())return}
+ saveChanges(b.dataset.student,[{tipo:'geral',valor,motivo}])}catch(err){msg(err.message,true)}render()
 });
 // Spreadsheet parser for the DED layout already used by the school: discipline
 // headers on row 5, students from row 7, total after EI in column offset +4.
@@ -72,35 +74,32 @@ function parseDED(rows,stage){
  const header=rows[4];if(!Array.isArray(header))throw Error('Cabeçalho DED não encontrado na linha 5.');
  const indices={};header.forEach((x,i)=>{const c=E.COMPONENTES.find(k=>E.norm(k)===E.norm(x));if(c)indices[c]=i});
  if(!Object.keys(indices).length)throw Error('Nenhum componente reconhecido no cabeçalho DED.');
- const out={};for(const row of rows.slice(6)){const n=E.norm(row[0]);if(!n)continue;const rec={};
+ const out=Object.create(null);const nomes=new Set(students().map(a=>a.nome));for(const row of rows.slice(6)){const n=E.norm(row[0]);if(!n||!nomes.has(n))continue;if(Object.prototype.hasOwnProperty.call(out,n))throw Error('Estudante duplicado na planilha: '+n);const rec={};
   for(const [c,i] of Object.entries(indices)){
    if(stage==='FINAL')rec[c]=E.nota(row[i+4]);
    else {const count=stage==='1º Trimestre'?1:stage==='2º Trimestre'?2:3;const ns=Array.from({length:count},(_,j)=>E.nota(row[i+j]));rec[c]=ns.some(x=>x===null)?null:ns.reduce((a,b)=>a+b,0)}
   }out[n]=rec;
  }return out
 }
-async function readDED(file){if(!file)throw Error('Selecione o arquivo Excel.');if(!window.XLSX)throw Error('Leitor Excel indisponível. Verifique a conexão.');const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});return parseDED(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:null}),fase())}
+async function readDED(file){if(!file)throw Error('Selecione o arquivo Excel.');if(!window.XLSX)throw Error('Leitor Excel indisponível. Verifique a conexão.');const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});if(!['1º Trimestre','2º Trimestre','3º Trimestre','FINAL'].includes(fase()))throw Error('Importação DED disponível para trimestres e resultado final. Nesta etapa, use lançamento manual.');const abas=wb.SheetNames.filter(n=>E.norm(n)===turma());const aba=abas.length===1?abas[0]:wb.SheetNames.length===1?wb.SheetNames[0]:null;if(!aba)throw Error('Selecione um arquivo com a aba nomeada exatamente como a turma.');return parseDED(XLSX.utils.sheet_to_json(wb.Sheets[aba],{header:1,defval:null}),fase())}
 $('compare').onclick=async()=>{try{
- const k=contextKey();const a=await readDED($('plan1').files[0]),b=$('plan2').files[0]?await readDED($('plan2').files[0]):null;if(k!==contextKey())throw Error('A turma ou etapa mudou durante a análise.');
+ if(!E.resultadosEditaveis()||E.bloqueado(turma(),fase()))throw Error('Importação não habilitada.');
+ const k=contextKey(),a=await readDED($('plan1').files[0]),b=$('plan2').files[0]?await readDED($('plan2').files[0]):null;if(k!==contextKey())throw Error('A turma ou etapa mudou durante a análise.');
  let matched=0,diff=0,missing=0;const result={};for(const {nome:n} of students()){
-  if(!a[n]&&!b?.[n]){missing++;continue}matched++;result[n]={};for(const c of E.COMPONENTES){const x=a[n]?.[c],y=b?.[n]?.[c];
-   if(b&&(x==null||y==null||x!==y)){if(x!=null||y!=null){diff++;result[n][c]={divergencia:'Fonte A '+(x??'ausente')+' / Fonte B '+(y??'ausente')}}continue}
-   if(x!=null)result[n][c]={nota:x};
-  }
- }imported=result;context=k;$('summary').textContent=matched+' estudante(s) correspondentes • '+missing+' não encontrados • '+diff+' diferenças. Confira antes de aplicar.';$('apply').disabled=matched===0
+  if(!a[n]&&!b?.[n]){missing++;continue}matched++;const mudancas=[];
+  for(const c of E.COMPONENTES){const x=a[n]?.[c]??null,y=b?.[n]?.[c]??null;if(x===null&&y===null)continue;
+   if(b&&x!==y)diff++;mudancas.push({tipo:'importar',componente:c,a:x,b:y,duas:!!b})}
+  if(mudancas.length)result[n]=mudancas;
+ }imported=result;context=k;$('summary').textContent=matched+' estudante(s) correspondentes • '+missing+' não encontrados • '+diff+' diferenças. Confira antes de aplicar.';$('apply').disabled=!Object.keys(result).length
  }catch(err){imported=null;$('apply').disabled=true;msg(err.message,true)}};
-$('apply').onclick=()=>{
- if(!imported||context!==contextKey())return;let writes=0;const f=final();
- for(const [n,rec] of Object.entries(imported)){
-  if(f){let old=E.normalizarFinal(finalDb()[n]||{},pointsDb()[n]||{});for(const [c,it] of Object.entries(rec)){if(E.SEM_PENDENCIA.has(c))continue;if(it.divergencia){old.componentes[c]={...old.componentes[c],divergencia:it.divergencia,situacao:E.PEND};continue}if(it.nota!=null){const before=old.componentes[c];if(before?.alterado){old.componentes[c]={...before,divergencia:'Nova fonte '+it.nota+'; deliberação preservada'};continue}old.componentes[c]={nota:it.nota,situacao:it.nota>=60?E.AP:'PROGRESSÃO PARCIAL'}}}old.status=E.PEND;old=E.normalizarFinal(old);saveFinal(n,old);writes++}
-  else for(const [c,it] of Object.entries(rec))if(it.nota!=null&&!it.divergencia){const limite=fase()==='1º Trimestre'?20:fase()==='2º Trimestre'?36:60;saveTrim(n,c,it.nota>=limite?'APROVADO':fase()==='Estudos Independentes'?'EI':'REC',it.nota);writes++}
- }
- imported=null;$('apply').disabled=true;render();msg('Importação aplicada: '+writes+' lançamento(s). Diferenças na matriz final aguardam conferência.')
+$('apply').onclick=async()=>{
+ if(!imported||context!==contextKey())return;let writes=0;const dados=imported;$('apply').disabled=true;imported=null;
+ try{for(const [n,rec] of Object.entries(dados)){saveChanges(n,rec);writes++}render();msg('Importação aplicada à matriz: '+writes+' estudante(s). '+(E.modo()==='demo'?'Demonstração.':'Sincronizando com o banco…'));if(E.modo()!=='demo'){const r=await E.flush();if(r.erro)msg(r.erro,true);else if(!E.countPending())msg('Gravação confirmada pelo banco.')}}catch(err){render();msg(err.message+' — '+writes+' estudante(s) encaminhados; confira as pendências.',true)}
 };
-function init(){if(E.modo()==='demo')E.seedDemo();$('ano').value=E.ano();const old=$('turma').value;$('turma').innerHTML=E.turmas().map(t=>'<option>'+esc(t)+'</option>').join('');if(E.turmas().includes(old))$('turma').value=old;else if(E.turmas().includes(params.get('turma')))$('turma').value=params.get('turma');if(params.get('fase'))$('fase').value=params.get('fase');else $('fase').value='FINAL';if(teacher())document.querySelector('.import').style.display='none';render();msg('Alterações guardadas automaticamente no navegador.')}
+function init(){if(E.modo()==='demo')E.seedDemo();$('ano').value=E.ano();const old=$('turma').value;$('turma').innerHTML=E.turmas().map(t=>'<option>'+esc(t)+'</option>').join('');if(E.turmas().includes(old))$('turma').value=old;else if(E.turmas().includes(params.get('turma')))$('turma').value=params.get('turma');if(params.get('fase'))$('fase').value=params.get('fase');else $('fase').value='FINAL';if(teacher())document.querySelector('.import').style.display='none';render();msg(E.resultadosEditaveis()?'Importe e confira os resultados.':'Consulta histórica — resultados ainda não habilitados.')}
 function clearImport(){imported=null;$('apply').disabled=true;$('summary').textContent='';render()}
 $('ano').onchange=()=>{try{E.setAno($('ano').value);init()}catch(err){alert(err.message)}};$('turma').onchange=clearImport;$('fase').onchange=clearImport;
 $('refresh').onclick=async()=>{if(E.modo()==='demo'){msg('Demonstração local; nenhuma planilha foi acessada.');return}const r=await E.sync();r.erro?msg(r.erro,true):(render(),msg('Atualização confirmada.'))};
 $('sync').onclick=async()=>{if(E.modo()==='demo'){msg('Os dados são fictícios e permanecem nesta demonstração.');return}const r=await E.flush();msg(r.sucesso===true&&!E.countPending()?'Gravação confirmada pelo banco.':r.erro||'Ainda há pendências.',!!r.erro)};
-$('print').onclick=()=>window.print();window.addEventListener('eema-sync',()=>msg(notices));init();
+$('print').onclick=()=>{if(E.countPending()){msg('Aguarde a confirmação do banco antes de imprimir.',true);return}window.print()};window.addEventListener('eema-sync',ev=>{if(ev.detail?.erro){msg(ev.detail.erro,true);return}if(E.modo()==='oficial'&&!E.countPending())msg('Gravação confirmada pelo banco.');else msg(notices)});init();
 </script></body></html>

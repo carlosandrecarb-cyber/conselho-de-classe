@@ -656,7 +656,7 @@
     }
     function statusSincronizacao(){
       const label=document.getElementById('sidebarSyncLabel');
-      if(label)label.innerText=EEMA.modo()==='demo'?'Demonstração • sem dados reais':EEMA.countPending()?EEMA.countPending()+' alterações pendentes':EEMA.somenteLeitura()?'Consulta histórica • somente leitura':'Homologação • fila vazia';
+      if(label)label.innerText=EEMA.modo()==='demo'?'Demonstração • sem dados reais':EEMA.countPending()?EEMA.countPending()+' alterações pendentes':EEMA.resultadosEditaveis()?'Homologação • resultados integrados':EEMA.somenteLeitura()?'Consulta histórica • somente leitura':'Homologação • fila vazia';
     }
     window.addEventListener('eema-sync',statusSincronizacao);
     async function sincronizarPlanilhaOficial(btn) {
@@ -666,7 +666,7 @@
       const dados=await EEMA.sync();
       if(btn){btn.disabled=false;btn.innerHTML=orig}
       if(dados?.erro){mostrarToast(dados.erro,'warning');statusSincronizacao();return}
-      atualizaTurmasIntegradas();statusSincronizacao();renderizarTelaAtual();mostrarToast('Registros confirmados e atualizados.','success');
+      atualizaTurmasIntegradas();statusSincronizacao();renderizarSidebar();renderizarTelaAtual();mostrarToast('Registros confirmados e atualizados.','success');
     }
     function mostrarToast(msg, tipo = 'success') {
       const box = document.getElementById('toastContainer');
@@ -937,7 +937,7 @@
     };
 
     function navegar(modulo) {
-      if(EEMA.modo()==='oficial'&&!['inicio','configuracao','datashow'].includes(modulo)){mostrarToast('Módulo ainda em validação — abra o modo demonstração para conferir o layout.','warning');return}
+      if(EEMA.modo()==='oficial'&&!['inicio','configuracao','datashow',...(EEMA.resultadosEditaveis()?['matriz','consolidado','bilhetes']:[])].includes(modulo)){mostrarToast('Módulo ainda em validação — abra o modo demonstração para conferir o layout.','warning');return}
       if(EEMA.modo()==='oficial'&&state.perfil==='professor'&&!['inicio','professor','datashow','configuracao'].includes(modulo)){mostrarToast('Acesso restrito à equipe pedagógica.','warning');return}
       state.modulo = modulo;
       state.dsAlunoNome = null;
@@ -964,7 +964,7 @@
         {id:'matriz',label:'Matriz e importação DED'}, {id:'banco',label:'Histórico e dossiês'},
         {sec:'Etapas de impressão'},{id:'bilhetes',label:'Central de documentos'},{id:'consolidado',label:'Consolidado pedagógico final'}
       ]:[{sec:'Meu trabalho'},{id:'inicio',label:'Meu painel'},{id:'professor',label:'Lançamentos por componente'},{id:'datashow',label:'Datashow — consulta'},{id:'configuracao',label:'Acesso e ano letivo'}];
-      nav.innerHTML = (EEMA.modo()==='oficial'?itens.filter(it=>it.id&&['inicio','configuracao','datashow'].includes(it.id)):itens).map(it => {
+      nav.innerHTML = (EEMA.modo()==='oficial'?itens.filter(it=>it.id&&['inicio','configuracao','datashow',...(EEMA.resultadosEditaveis()?['matriz','consolidado','bilhetes']:[])].includes(it.id)):itens).map(it => {
         if (it.sec) return `<div class="hide-on-collapse px-3 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-slate-500">${it.sec}</div>`;
         const ativo = state.modulo === it.id;
         return `
@@ -2239,12 +2239,13 @@
       abrirArquivoExterno('consolidado_final.html?trimestre='+encodeURIComponent(trim))
     }
     function renderBilhetes(){
-      const grupos=[
+      let grupos=[
         ['Avaliação qualitativa do Conselho',[['Bilhetes de avaliação','bilhetes.html'],['Ata qualitativa','ata.html']]],
         ['Recuperação trimestral',[['1º trimestre','bilhetes_recuperacao.html?fase=REC_T1'],['2º trimestre','bilhetes_recuperacao.html?fase=REC_T2'],['3º trimestre','bilhetes_recuperacao.html?fase=REC_T3'],['Listas de aplicação','listas_recuperacao.html']]],
         ['Recuperação final e Estudos Independentes',[['Recuperação final','bilhetes_recuperacao.html?fase=REC_FINAL'],['Estudos Independentes','bilhetes_recuperacao.html?fase=EI'],['Listas de Estudos Independentes','listas_recuperacao.html?fase=Estudos%20Independentes']]],
         ['Resultado final',[['Bilhetes de resultado','bilhetes_recuperacao.html?fase=RESULTADO_FINAL'],['Ata final','ata_final.html'],['Espelho da matriz','matriz_resultados.html?fase=FINAL']]]
       ];
+      if(EEMA.modo()==='oficial')grupos=grupos.map(([titulo,links])=>[titulo,links.filter(([,url])=>/^(bilhetes_recuperacao|ata_final|matriz_resultados)\.html/.test(url))]).filter(([,links])=>links.length);
       return `<div class="space-y-4">${grupos.map(([titulo,links])=>`<section class="bg-white rounded-2xl border p-5"><h3 class="text-base font-extrabold text-emerald-800 mb-3">${titulo}</h3><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${links.map(([label,url])=>`<button onclick="abrirArquivoExterno('${url}')" class="p-4 border rounded-xl bg-slate-50 text-left hover:border-emerald-600 font-bold">${label} ↗</button>`).join('')}</div></section>`).join('')}${renderCentralConsolidado()}</div>`
     }
     function cardModalidadeBilhete(titulo, sub, svgIcon, clsCor, onclickStr) {
@@ -2259,7 +2260,7 @@
     }
 
     function abrirArquivoExterno(arquivo) {
-      if(EEMA.modo()==='oficial'){mostrarToast('Impressos em validação. Consulte o modo demonstração.','warning');return}
+      if(EEMA.modo()==='oficial'){if(!EEMA.resultadosEditaveis()||! /^(matriz_resultados|consolidado_final|ata_final|bilhetes_recuperacao)\.html(?:\?|$)/.test(arquivo)){mostrarToast('Este impresso permanece em validação.','warning');return}if(EEMA.countPending()){mostrarToast('Aguarde a confirmação das alterações pendentes.','warning');return}location.assign(arquivo);return}
       window.open(arquivo, '_blank');
       mostrarToast(`Abrindo ${arquivo} em nova aba...`, 'info');
     }

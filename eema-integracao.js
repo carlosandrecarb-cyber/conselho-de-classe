@@ -123,25 +123,28 @@
   const queueKey=()=>VERSION+':fila:'+scope();
   const pending=()=>getJSON(S,queueKey(),{});
   const countPending=()=>Object.keys(pending()).length;
-  let timer, inflight;
-  function notify(){root.dispatchEvent?.(new CustomEvent('eema-sync',{detail:{pendentes:countPending(),modo:modo()}}))}
-  const getRev=(year,chave)=>getJSON(dadosStore(),prefix(year)+'mestra_revisoes',{})[chave]||0;
-  const setRev=(year,chave,rev,escopo=scope())=>{const k=VERSION+':'+escopo+':'+year+':mestra_revisoes',store=escopo==='demo'?S:SS,m=getJSON(store,k,{});m[chave]=rev;store.setItem(k,JSON.stringify(m))};
+  let timer, inflight, ultimoErro='';
+  function notify(){root.dispatchEvent?.(new CustomEvent('eema-sync',{detail:{pendentes:countPending(),modo:modo(),erro:ultimoErro}}))}
+  const getRev=(year,chave,funcao)=>getJSON(dadosStore(),prefix(year)+(funcao==='salvarResultado'?'mestra_revisoes_resultados':'mestra_revisoes'),{})[chave]||0;
+  const setRev=(year,chave,rev,escopo=scope(),funcao)=>{const k=VERSION+':'+escopo+':'+year+':'+(funcao==='salvarResultado'?'mestra_revisoes_resultados':'mestra_revisoes'),store=escopo==='demo'?S:SS,m=getJSON(store,k,{});m[chave]=rev;store.setItem(k,JSON.stringify(m))};
   const bloqueado=(turma,tri)=>ler('mestra_controles',{})[turma+'|'+tri]==='FINALIZADO';
   const somenteLeitura=()=>modo()==='oficial'&&ler('mestra_somente_leitura',true)!==false;
+  const resultadosEditaveis=()=>modo()==='demo'||ler('mestra_resultados_editaveis',false)===true;
   function enqueue(funcao,dados,identity,year=ano()){
     if(modo()!=='oficial'){notify();return {local:true,pendente:false}}
-    if(funcao!=='salvarAvaliacao'||sessao()?.perfil!=='supervisor')return {erro:'Esta etapa ainda não está habilitada no banco protegido'};
-    if(somenteLeitura())return {erro:'Consulta histórica: alterações não habilitadas'};
+    if(!['salvarAvaliacao','salvarResultado'].includes(funcao)||sessao()?.perfil!=='supervisor')return {erro:'Esta etapa ainda não está habilitada no banco protegido'};
+    if(funcao==='salvarResultado'?!resultadosEditaveis():somenteLeitura())return {erro:'Alterações não habilitadas nesta consulta'};
     if(bloqueado(dados.turma,dados.trimestre))return {erro:'O Conselho já está finalizado; edição proibida'};
-    const all=pending(),k=year+'|'+funcao+'|'+identity;
-    const chave=dados.turma+'|'+norm(dados.estudante)+'|'+dados.trimestre;
-    all[k]={id:root.crypto?.randomUUID?.()||Date.now()+'-'+Math.random(),funcao,dados,ano:year,key:k,chave,revisao:all[k]?.revisao??getRev(year,chave)};
+    const all=pending(),id=root.crypto?.randomUUID?.()||Date.now()+'-'+Math.random(),chave=dados.turma+'|'+norm(dados.estudante)+'|'+dados.trimestre;
+    let k=year+'|'+funcao+'|'+identity,rev=all[k]?.revisao??getRev(year,chave,funcao);
+    // Resultado: preservar cada ação e sua revisão, mesmo durante uma requisição.
+    if(funcao==='salvarResultado'){const anteriores=Object.values(all).filter(o=>o.ano===year&&o.funcao===funcao&&o.chave===chave);if(anteriores.length)rev=Math.max(...anteriores.map(o=>o.revisao))+1;k+='|'+id;}
+    all[k]={id,funcao,dados,ano:year,key:k,chave,revisao:rev};
     S.setItem(queueKey(),JSON.stringify(all));notify();clearTimeout(timer);timer=setTimeout(flush,700);return {local:true,pendente:true}
   }
   async function request(funcao,dados,year=ano(),token=sessao()?.token){
     if(!token)return {erro:'Sessão Google necessária'};
-    const m={carregarTudo:'carregarContextoIntegradoV2',carregarAvaliacoesTurma:'carregarContextoIntegradoV2',eemaV3Lote:'salvarDatashowLoteV2',sessaoV2:'sessaoV2'}[funcao];
+    const m={carregarTudo:'carregarContextoIntegradoV2',carregarAvaliacoesTurma:'carregarContextoIntegradoV2',eemaV3Lote:'salvarDatashowLoteV2',resultadosLote:'salvarResultadosLoteV2',sessaoV2:'sessaoV2'}[funcao];
     if(!m)return {erro:'Operação ainda não habilitada no banco V2'};
     try{
       const res=await fetch('/api/conselho',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({funcao:m,dados,ano:year})});
@@ -152,19 +155,19 @@
   async function doFlush(){
     if(modo()!=='oficial')return {erro:'Sem sessão oficial'};
     const guardaFila=queueKey(),guardaEscopo=scope(),all=getJSON(S,guardaFila,{}),first=Object.values(all)[0];if(!first)return {sucesso:true};
-    if(first.funcao!=='salvarAvaliacao')return {erro:'Há operações da versão antiga; preservadas para revisão manual'};
-    const ops=Object.values(all).filter(x=>x.ano===first.ano&&x.funcao==='salvarAvaliacao').slice(0,10);
-    const r=await request('eemaV3Lote',{operacoes:ops},first.ano);
-    if(r?.sucesso!==true||!Array.isArray(r.confirmados)){notify();return {erro:r?.erro||'Servidor não confirmou a gravação'}}
+    if(!['salvarAvaliacao','salvarResultado'].includes(first.funcao))return {erro:'Há operações da versão antiga; preservadas para revisão manual'};
+    const seen=new Set(),ops=Object.values(all).filter(x=>{if(x.ano!==first.ano||x.funcao!==first.funcao||seen.has(x.chave))return false;seen.add(x.chave);return true}).slice(0,10);
+    const r=await request(first.funcao==='salvarResultado'?'resultadosLote':'eemaV3Lote',{operacoes:ops},first.ano);
+    if(r?.sucesso!==true||!Array.isArray(r.confirmados)){ultimoErro=r?.erro||'Servidor não confirmou a gravação';notify();return {erro:ultimoErro}}
     const atual=getJSON(S,guardaFila,{});
     for(const o of ops)if(r.confirmados.includes(o.id)&&r.revisoes?.[o.id]){
-      const rev=r.revisoes[o.id].revisao;setRev(o.ano,o.chave,rev,guardaEscopo);
+      const rev=r.revisoes[o.id].revisao;setRev(o.ano,o.chave,rev,guardaEscopo,o.funcao);
       if(atual[o.key]?.id===o.id)delete atual[o.key];
       else if(atual[o.key]?.revisao===o.revisao)atual[o.key].revisao=rev;
     }
-    S.setItem(guardaFila,JSON.stringify(atual));notify();
+    const falhas=r.falhas||[];ultimoErro=falhas.length?falhas.map(x=>x.codigo).join(', ')+' — registros locais preservados':'';S.setItem(guardaFila,JSON.stringify(atual));notify();
     if(scope()===guardaEscopo&&Object.keys(atual).length&&ops.every(o=>r.confirmados.includes(o.id)))setTimeout(flush,0);
-    const falhas=r.falhas||[];return falhas.length?{...r,erro:falhas.map(x=>x.codigo).join(', ')+' — registros locais preservados'}:r
+    return falhas.length?{...r,erro:ultimoErro}:r
   }
   function flush(){
     if(inflight)return inflight;
@@ -200,6 +203,8 @@
     if(countPending())return false; // never replace draft with older server data
     if(!data||data.erro||data.ano&&Number(data.ano)!==ano())return false;
     if(Array.isArray(data.turmas))gravar('mestra_turmas',data.turmas);
+    gravar('mestra_resultados_editaveis',data.resultadosEditaveis===true);gravar('mestra_revisoes_resultados',data.revisoesResultados||{});gravar('mestra_registros_resultados',data.registrosResultados||{});
+    if(data.resultadosEditaveis)for(const k of keys())if(/^mestra_(resultados_|pontos_)/.test(k)&&k!=='mestra_resultados_editaveis')dadosStore().removeItem(key(k));
     gravar('mestra_somente_leitura',data.somenteLeitura!==false);gravar('mestra_fonte_matriculas',data.fonteMatriculas||'');gravar('mestra_periodos_qualitativos',data.periodosQualitativos||{});
     if(data.revisoes)gravar('mestra_revisoes',data.revisoes);if(data.controles)gravar('mestra_controles',data.controles);
     if(Array.isArray(data.lotacao))gravar('mestra_lotacao_tabela',data.lotacao);
@@ -210,6 +215,6 @@
     return true
   }
   async function sync(){if(modo()==='demo'){seedDemo();return {demo:true}}const sent=await flush();if(sent?.erro||countPending())return {erro:'Há alterações ainda não confirmadas. Elas permanecem guardadas neste navegador.'};const antes=scope(),data=await request('carregarTudo',null);if(data.erro)return data;if(scope()!==antes||!applyData(data))return {erro:'Consulta não aplicada para preservar a sessão e as alterações locais.'};return data}
-  if(root.addEventListener){root.addEventListener('online',()=>flush());root.addEventListener('focus',()=>{if(modo()==='oficial'&&countPending())flush()})}
-  root.EEMA={VERSION,TRIM,COMPONENTES,SIGLAS,SEM_PENDENCIA,ESCOLA,FAMILIA,CRITERIOS,AP,PP,REP,PEND,norm,limpa,esc,ano,setAno,sessao,endpoint,modo,key,getRaw,setRaw,ler,gravar,keys,turmas,nivel,familia,orientacoes,normalizarReg,dadosReg,fromServer,nota,normalizarFinal,deliberar,enqueue,flush,countPending,request,loginGoogle,bloqueado,somenteLeitura,logout,usarDemo,seedDemo,applyData,sync};
+  if(root.addEventListener){root.addEventListener('beforeunload',e=>{if(modo()==='oficial'&&countPending()){e.preventDefault?.();e.returnValue='Existem alterações aguardando confirmação do banco.'}});root.addEventListener('online',()=>flush());root.addEventListener('focus',()=>{if(modo()==='oficial'&&countPending())flush()})}
+  root.EEMA={VERSION,TRIM,COMPONENTES,SIGLAS,SEM_PENDENCIA,ESCOLA,FAMILIA,CRITERIOS,AP,PP,REP,PEND,norm,limpa,esc,ano,setAno,sessao,endpoint,modo,key,getRaw,setRaw,ler,gravar,keys,turmas,nivel,familia,orientacoes,normalizarReg,dadosReg,fromServer,nota,normalizarFinal,deliberar,enqueue,flush,countPending,request,loginGoogle,bloqueado,somenteLeitura,resultadosEditaveis,logout,usarDemo,seedDemo,applyData,sync};
 })(globalThis);
