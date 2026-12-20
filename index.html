@@ -206,7 +206,7 @@
               <span class="pulse-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400"></span>
               <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
             </span>
-            <span id="sidebarSyncLabel">Google Sheets Pronto</span>
+            <span id="sidebarSyncLabel">Demonstração • sem dados reais</span>
           </span>
           <span class="font-extrabold text-slate-500">2026</span>
         </div>
@@ -366,7 +366,7 @@
 
         <div class="text-left">
           <label id="loginFieldLabel" class="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1.5">Senha da Gestão:</label>
-          <input id="loginFieldInput" type="password" placeholder="Digite a senha (mestra2026)" onkeydown="if(event.key==='Enter') executarLoginReal()" class="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="loginFieldInput" type="password" placeholder="Acesso pela configuração do banco" onkeydown="if(event.key==='Enter') executarLoginReal()" class="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
         <button onclick="executarLoginReal()" class="w-full py-3 rounded-2xl text-white font-display font-extrabold text-sm mod-bg-gradient mod-shadow hover:opacity-95 transition-all">
@@ -464,14 +464,15 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <!-- ==================== SCRIPT PRINCIPAL ==================== -->
+  <script src="eema-integracao.js"></script>
   <script>
     // =========================================================================
     // 1. CONSTANTES E API OFICIAL GOOGLE APPS SCRIPT
     // =========================================================================
-    const URL_API_GOOGLE = "https://script.google.com/macros/s/AKfycbycgeZKPTqFmL2WNZo91r1ytnjiL7hvBEOVnmvIbHq3RvWaE0OBuglmP1CDE88xB8RC/exec";
+    const URL_API_GOOGLE = EEMA.endpoint();
     const LOGO_OFICIAL_URL = "https://i.ibb.co/Mk85hWrs/LOGO-MESTRA-AURORA-2.png";
 
-    const TURMAS_GLOBAIS = ["6R1","6R2","6R3","6R4","7R1","7R2","7R3","7R4","8R1","8R2","8R3","8R4","9R1","9R2","9R3","9R4"];
+    let TURMAS_GLOBAIS = EEMA.turmas();
     const COMPONENTES_GLOBAIS = ["Língua Portuguesa","Matemática","História","Geografia","Ciências","Língua Inglesa","Arte","Educação Física","Ensino Religioso"];
     const MAP_SIGLAS = { ART:"Arte", "CIÊ":"Ciências", EDF:"Educação Física", ER:"Ensino Religioso", GEO:"Geografia", HIST:"História", LI:"Língua Inglesa", LP:"Língua Portuguesa", MAT:"Matemática" };
 
@@ -593,7 +594,7 @@
     // =========================================================================
     let state = {
       perfil: 'supervisor', // 'supervisor' | 'professor'
-      nomeProfAtivo: 'CARLOS ANDRÉ VIEIRA',
+      nomeProfAtivo: 'Equipe pedagógica',
       modulo: 'inicio',     // 'inicio' | 'cadastros' | 'datashow' | 'banco' | 'professor' | 'bilhetes'
       subCadastro: 'lotacao',
       cadTurma: '6R4',
@@ -629,155 +630,44 @@
     let confirmResolver = null;
 
     function normNome(s) { return (s || '').toString().trim().toUpperCase().replace(/\s+/g, ' '); }
-    function lerJSON(k, fallback) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; } }
-    function salvarJSON(k, obj) { try { localStorage.setItem(k, JSON.stringify(obj)); } catch (e) { console.error(e); } }
+    function lerJSON(k, fallback) { return EEMA.ler(k,fallback); }
+    function salvarJSON(k, obj) { try { EEMA.gravar(k,obj); } catch(e) { mostrarToast('Não foi possível guardar neste navegador. Libere espaço antes de continuar.','danger'); throw e; } }
 
-    function semearDadosDemoSeVazio() {
-      const temLotacao = lerJSON('mestra_lotacao_tabela', []).length > 0;
-      const tem6R4 = lerJSON('mestra_estudantes_6R4', []).length > 0;
-
-      if (!temLotacao) {
-        salvarJSON('mestra_lotacao_tabela', [
-          { nome: 'CARLOS ANDRÉ VIEIRA', email: 'carlos.vieira@educacao.mg.gov.br', cargo: 'Professor(a) Regente', turno: 'Matutino', turmas: ['6R1', '6R4', '7R1'], componentes: ['Geografia', 'Matemática'] },
-          { nome: 'MARIA HELENA COSTA', email: 'maria.costa@educacao.mg.gov.br', cargo: 'Especialista / EEB', turno: 'Ambos', turmas: ['6R1', '6R2', '6R3', '6R4', '7R1', '7R2'], componentes: [] },
-          { nome: 'FERNANDA ALVES MENDES', email: 'fernanda.mendes@educacao.mg.gov.br', cargo: 'Professor(a) Regente', turno: 'Matutino', turmas: ['6R1', '6R4', '8R1'], componentes: ['Língua Portuguesa'] },
-          { nome: 'RODRIGO PEREIRA LIMA', email: 'rodrigo.lima@educacao.mg.gov.br', cargo: 'Professor(a) Regente', turno: 'Vespertino', turmas: ['7R1', '8R1', '9R1'], componentes: ['História', 'Ensino Religioso'] },
-          { nome: 'JULIANA RIBEIRO SOUZA', email: 'juliana.souza@educacao.mg.gov.br', cargo: 'Professor(a) de Apoio', turno: 'Matutino', turmas: ['6R4', '7R1'], componentes: [] }
-        ]);
-      }
-
-      if (!tem6R4) {
-        salvarJSON('mestra_estudantes_6R4', [
-          { numero: 1, nome: 'ALICIA MANUELA DA SILVA ALVES', aee: false, pdi: 'Não', sigla: '', prog: '', reforco: false, alfab: false },
-          { numero: 2, nome: 'ÂNGELO DANIEL DIAS GOMES', aee: true, pdi: 'Não', sigla: 'CL', prog: '', reforco: true, alfab: false },
-          { numero: 3, nome: 'ARTHUR MACEDO GOMES', aee: false, pdi: 'Não', sigla: '', prog: '', reforco: false, alfab: false },
-          { numero: 4, nome: 'CARLOS EDUARDO GUIMARÃES SILVA', aee: false, pdi: 'Não', sigla: '', prog: '', reforco: false, alfab: false },
-          { numero: 5, nome: 'DAVI SANTOS SALES', aee: false, pdi: 'Não', sigla: '', prog: 'MAT, LP', reforco: true, alfab: true },
-          { numero: 6, nome: 'EMILLY FERREIRA DA SILVA', aee: false, pdi: 'Não', sigla: '', prog: '', reforco: false, alfab: false },
-          { numero: 7, nome: 'ENZO DUARTE ARAÚJO', aee: true, pdi: 'Sim', sigla: 'CLA', prog: '', reforco: true, alfab: false },
-          { numero: 8, nome: 'SOFYA DOS SANTOS AMARAL', aee: false, pdi: 'Não', sigla: '', prog: '', reforco: false, alfab: false }
-        ]);
-        salvarJSON('mestra_estudantes_6R1', [
-          { numero: 1, nome: 'ALLEXYS EDWARDO SILVA AMARAL', aee: false, pdi: 'Não', sigla: '', prog: '', reforco: false, alfab: false },
-          { numero: 2, nome: 'BIANCA GOMES DO AMARAL', aee: true, pdi: 'Não', sigla: 'DSL', prog: '', reforco: true, alfab: false },
-          { numero: 3, nome: 'DAVI MOTA SANTOS', aee: false, pdi: 'Não', sigla: '', prog: '', reforco: true, alfab: true },
-          { numero: 4, nome: 'MARIA CLARA RIBEIRO LISBOA', aee: false, pdi: 'Não', sigla: '', prog: '', reforco: false, alfab: false }
-        ]);
-
-        // Pontos demonstrativos para Estudos Independentes e Situação Final
-        salvarJSON('mestra_pontos_6R4_3º Trimestre', {
-          'ALICIA MANUELA DA SILVA ALVES': { Geografia: 74.5, Matemática: 68.0 },
-          'ÂNGELO DANIEL DIAS GOMES': { Geografia: 52.0, Matemática: 48.5 },
-          'ARTHUR MACEDO GOMES': { Geografia: 88.0, Matemática: 90.0 },
-          'CARLOS EDUARDO GUIMARÃES SILVA': { Geografia: 91.5, Matemática: 86.0 },
-          'DAVI SANTOS SALES': { Geografia: 41.0, Matemática: 38.5 },
-          'EMILLY FERREIRA DA SILVA': { Geografia: 85.0, Matemática: 82.0 },
-          'ENZO DUARTE ARAÚJO': { Geografia: 68.0, Matemática: 64.0 },
-          'SOFYA DOS SANTOS AMARAL': { Geografia: 54.5, Matemática: 57.0 }
-        });
-        salvarJSON('mestra_pontos_6R4_FINAL', lerJSON('mestra_pontos_6R4_3º Trimestre', {}));
-
-        salvarJSON('mestra_resultados_6R4_2º Trimestre', {
-          'ÂNGELO DANIEL DIAS GOMES': { Geografia: 'REC' },
-          'DAVI SANTOS SALES': { Geografia: 'REC' },
-          'SOFYA DOS SANTOS AMARAL': { Geografia: 'REC' }
-        });
-        salvarJSON('mestra_resultados_6R4_3º Trimestre', {
-          'ÂNGELO DANIEL DIAS GOMES': { Geografia: 'EI' },
-          'DAVI SANTOS SALES': { Geografia: 'EI' },
-          'SOFYA DOS SANTOS AMARAL': { Geografia: 'EI' }
-        });
-        salvarJSON('mestra_resultados_final_6R4', {
-          'ALICIA MANUELA DA SILVA ALVES': { status: 'APROVADO(A)', prog: '' },
-          'ÂNGELO DANIEL DIAS GOMES': { status: 'APROVADO(A) COM PROGRESSÃO PARCIAL', prog: 'GEO, MAT' },
-          'ARTHUR MACEDO GOMES': { status: 'APROVADO(A)', prog: '' },
-          'CARLOS EDUARDO GUIMARÃES SILVA': { status: 'APROVADO(A)', prog: '' },
-          'DAVI SANTOS SALES': { status: 'AVALIAÇÃO ON-LINE (SEE/MG)', prog: 'GEO, MAT' },
-          'EMILLY FERREIRA DA SILVA': { status: 'APROVADO(A)', prog: '' },
-          'ENZO DUARTE ARAÚJO': { status: 'APROVADO(A)', prog: '' },
-          'SOFYA DOS SANTOS AMARAL': { status: 'APROVADO(A) COM PROGRESSÃO PARCIAL', prog: 'GEO' }
-        });
-
-        // Avaliações demonstrativas do Datashow
-        const dbAv = lerJSON('mestra_banco_registros', {});
-        if (Object.keys(dbAv).length === 0) {
-          dbAv['6R4_ARTHUR MACEDO GOMES_2º Trimestre'] = {
-            turma: '6R4', estudante: 'ARTHUR MACEDO GOMES', trimestre: '2º Trimestre',
-            criterios: Object.fromEntries(CRITERIOS_DS.map(c => [c.chave, c.opcoes[0].texto])),
-            conclusao: 'ÓTIMO(A)',
-            observacoes: 'O(A) estudante apresenta uma situação geral avaliada como: ÓTIMO(A). Destaca-se positivamente em todos os critérios avaliados.',
-            outrasSituacoes: '🌟 Parabéns! Você é um(a) estudante nota 10!',
-            encEscola: ['Reforçar positivamente os avanços.'],
-            encFamilia: ['Incentivar a leitura em casa']
-          };
-          dbAv['6R4_DAVI SANTOS SALES_2º Trimestre'] = {
-            turma: '6R4', estudante: 'DAVI SANTOS SALES', trimestre: '2º Trimestre',
-            criterios: Object.fromEntries(CRITERIOS_DS.map(c => [c.chave, c.opcoes[2].texto])),
-            conclusao: 'PRECISA DE ATENÇÃO',
-            observacoes: 'O(A) estudante apresenta uma situação geral avaliada como: PRECISA DE ATENÇÃO. Requer acompanhamento próximo de frequência e reforço escolar.',
-            outrasSituacoes: 'As muitas faltas têm prejudicado a aprendizagem.',
-            encEscola: ['Propor atividades de reforço.', 'Acompanhar a frequência escolar.', 'Agendar reunião com a família para acompanhamento.'],
-            encFamilia: ['Não deixar o filho faltar sem justificativa', 'Estabelecer rotina para realização das tarefas de casa']
-          };
-          dbAv['6R4_ENZO DUARTE ARAÚJO_2º Trimestre'] = {
-            turma: '6R4', estudante: 'ENZO DUARTE ARAÚJO', trimestre: '2º Trimestre',
-            criterios: Object.fromEntries(CRITERIOS_DS.map((c, idx) => [c.chave, c.opcoes[idx === 1 ? 1 : 0].texto])),
-            conclusao: 'BOM/BOA',
-            observacoes: 'O(A) estudante apresenta uma situação geral avaliada como: BOM/BOA. Avança bem com apoio e acompanhamento.',
-            outrasSituacoes: 'Avança na aprendizagem com apoio e orientação.',
-            encEscola: ['Orientar o estudante individualmente.'],
-            encFamilia: ['Acompanhar os cadernos do filho']
-          };
-          salvarJSON('mestra_banco_registros', dbAv);
-        }
-      }
+    function semearDadosDemoSeVazio() { EEMA.seedDemo(); }
+    function atualizaTurmasIntegradas() {
+      TURMAS_GLOBAIS=EEMA.turmas();
+      const u=EEMA.sessao();
+      if(u?.perfil==='professor') TURMAS_GLOBAIS=TURMAS_GLOBAIS.filter(t=>u.turmas.includes(t));
+      for(const k of ['cadTurma','dsTurma','bancoTurma','profTurma']) if(!TURMAS_GLOBAIS.includes(state[k]))state[k]=TURMAS_GLOBAIS[0]||'';
+      if(u?.perfil==='professor'&&!u.componentes.includes(state.profComp))state.profComp=u.componentes[0]||'';
     }
-
     // =========================================================================
     // 4. API GOOGLE SHEETS + TOASTS + CONFIRMAÇÃO CUSTOMIZADA
     // =========================================================================
-    function chamarApiGoogle(funcao, dados) {
-      return fetch(URL_API_GOOGLE, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ funcao, dados })
-      }).then(r => r.json()).catch(err => ({ erro: err.toString() }));
+    async function chamarApiGoogle(funcao,dados) {
+      if(funcao.startsWith('salvar')){
+        if(EEMA.modo()==='demo') return {erro:'Demonstração: guardado apenas neste navegador'};
+        const identidade=[dados?.turma,dados?.trimestre,dados?.componente,dados?.estudante].filter(Boolean).join('|')||'global';
+        EEMA.enqueue(funcao,dados,identidade);
+        const r=await EEMA.flush();
+        return r?.sucesso===true&&!EEMA.countPending()?{sucesso:true}:{erro:r?.erro||'Alterações pendentes de confirmação'};
+      }
+      return EEMA.request(funcao,dados);
     }
-
+    function statusSincronizacao(){
+      const label=document.getElementById('sidebarSyncLabel');
+      if(label)label.innerText=EEMA.modo()==='demo'?'Demonstração • sem dados reais':EEMA.countPending()?EEMA.countPending()+' alterações pendentes':'Sessão oficial • fila vazia';
+    }
+    window.addEventListener('eema-sync',statusSincronizacao);
     async function sincronizarPlanilhaOficial(btn) {
-      const orig = btn ? btn.innerHTML : '';
-      if (btn) { btn.disabled = true; btn.innerHTML = `<span class="animate-spin inline-block">⟳</span> <span>Sincronizando...</span>`; }
-      const dados = await chamarApiGoogle('carregarTudo', null);
-      if (btn) { btn.disabled = false; btn.innerHTML = orig; }
-
-      if (!dados || dados.erro) {
-        mostrarToast('Sem conexão no momento — usando os dados salvos neste navegador.', 'warning');
-        return;
-      }
-
-      let tCount = 0, aCount = 0;
-      if (Array.isArray(dados.lotacao) && dados.lotacao.length > 0) salvarJSON('mestra_lotacao_tabela', dados.lotacao);
-      if (dados.estudantes && Object.keys(dados.estudantes).length > 0) {
-        for (const t in dados.estudantes) {
-          salvarJSON('mestra_estudantes_' + t, dados.estudantes[t]);
-          tCount++; aCount += dados.estudantes[t].length;
-        }
-      }
-      if (dados.resultadosTrimestrais) {
-        for (const k in dados.resultadosTrimestrais) salvarJSON('mestra_resultados_' + k, dados.resultadosTrimestrais[k]);
-      }
-      if (dados.resultadosFinais) {
-        for (const k in dados.resultadosFinais) salvarJSON('mestra_resultados_final_' + k, dados.resultadosFinais[k]);
-      }
-      if (dados.pontos) {
-        for (const k in dados.pontos) salvarJSON('mestra_pontos_' + k, dados.pontos[k]);
-      }
-
-      document.getElementById('sidebarSyncLabel').innerText = `Sincronizado (${aCount} alunos)`;
-      mostrarToast(`Planilha sincronizada: ${tCount} turmas e ${aCount} estudantes carregados!`, 'success');
-      renderizarTelaAtual();
+      if(EEMA.modo()==='demo'){mostrarToast('Demonstração: nenhum dado oficial é acessado. Configure o banco de teste.','info');return;}
+      const orig=btn?.innerHTML;
+      if(btn){btn.disabled=true;btn.innerText='Sincronizando…'}
+      const dados=await EEMA.sync();
+      if(btn){btn.disabled=false;btn.innerHTML=orig}
+      if(dados?.erro){mostrarToast(dados.erro,'warning');statusSincronizacao();return}
+      atualizaTurmasIntegradas();statusSincronizacao();renderizarTelaAtual();mostrarToast('Registros confirmados e atualizados.','success');
     }
-
     function mostrarToast(msg, tipo = 'success') {
       const box = document.getElementById('toastContainer');
       const estilos = {
@@ -815,7 +705,7 @@
     function carregarPrefsVisuais() {
       const savedLogos = lerJSON('eema_logos_v5', null);
       if (savedLogos) state.logos = Object.assign(state.logos, savedLogos);
-      if (localStorage.getItem('eema_dark_v5') === '1') {
+      if (EEMA.getRaw('eema_dark_v5') === '1') {
         state.darkMode = true;
         document.documentElement.classList.add('dark');
       }
@@ -843,7 +733,7 @@
     function toggleDarkMode() {
       state.darkMode = !state.darkMode;
       document.documentElement.classList.toggle('dark', state.darkMode);
-      localStorage.setItem('eema_dark_v5', state.darkMode ? '1' : '0');
+      EEMA.setRaw('eema_dark_v5', state.darkMode ? '1' : '0');
       atualizarIconeTema();
       mostrarToast(state.darkMode ? 'Modo Escuro ativado — ideal para projetar no Datashow!' : 'Modo Claro ativado.', 'info');
     }
@@ -942,62 +832,39 @@
     // =========================================================================
     // 6. LOGIN REAL (SENHA ADMIN / E-MAIL PROFESSOR)
     // =========================================================================
-    function abrirModalLogin() {
-      setModoLogin('admin');
-      atualizarTodosLogos();
-      const m = document.getElementById('modalLogin');
-      m.classList.remove('hidden'); m.classList.add('flex');
+    function abrirModalLogin(){navegar('configuracao')}
+    function setModoLogin(){navegar('configuracao')}
+    function executarLoginReal(){navegar('configuracao')}
+    async function conectarBancoTeste(ev){
+      ev.preventDefault();
+      const btn=document.getElementById('btnConectarTeste');btn.disabled=true;btn.innerText='Verificando…';
+      const url=document.getElementById('apiTeste').value.trim(), email=document.getElementById('emailTeste').value.trim(), senha=document.getElementById('senhaTeste').value;
+      const r=await EEMA.login(url,email,senha);document.getElementById('senhaTeste').value='';
+      if(r.erro){btn.disabled=false;btn.innerText='Conectar';mostrarToast(r.erro,'warning');return}
+      state.perfil=r.perfil;state.nomeProfAtivo=r.nome;await EEMA.sync();atualizaTurmasIntegradas();navegar('inicio');statusSincronizacao();
     }
-
-    function setModoLogin(modo) {
-      state.modoLogin = modo;
-      const bA = document.getElementById('loginTabAdmin');
-      const bP = document.getElementById('loginTabProf');
-      const ativo = 'py-2 rounded-xl text-xs font-extrabold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm';
-      const inat = 'py-2 rounded-xl text-xs font-bold text-slate-500';
-      bA.className = modo === 'admin' ? ativo : inat;
-      bP.className = modo === 'prof' ? ativo : inat;
-
-      const inp = document.getElementById('loginFieldInput');
-      const lbl = document.getElementById('loginFieldLabel');
-      if (modo === 'admin') {
-        lbl.innerText = 'Senha da Gestão (Especialista / Direção):';
-        inp.type = 'password'; inp.placeholder = 'Digite a senha (mestra2026)'; inp.value = '';
-      } else {
-        lbl.innerText = 'E-mail Institucional do Professor (Lotação):';
-        inp.type = 'email'; inp.placeholder = 'carlos.vieira@educacao.mg.gov.br'; inp.value = '';
-      }
-      inp.focus();
+    function trocarAno(v){
+      if(!Number.isInteger(Number(v))||Number(v)<2020||Number(v)>2100){mostrarToast('Ano inválido','warning');return}
+      EEMA.setAno(Number(v));state.dsAlunoNome=null;EEMA.seedDemo();atualizaTurmasIntegradas();navegar('inicio');
+      if(EEMA.modo()==='oficial')sincronizarPlanilhaOficial();
     }
-
-    function executarLoginReal() {
-      const val = document.getElementById('loginFieldInput').value.trim();
-      if (!val) { mostrarToast('Preencha o campo para entrar.', 'warning'); return; }
-
-      if (state.modoLogin === 'admin') {
-        if (val === 'mestra2026') {
-          fecharModal('modalLogin');
-          alternarPerfil('supervisor');
-          mostrarToast('Login autenticado como Especialista / Direção!', 'success');
-        } else {
-          mostrarToast('Senha incorreta! Dica: mestra2026', 'danger');
-        }
-      } else {
-        const lotacao = lerJSON('mestra_lotacao_tabela', []);
-        const achou = lotacao.find(p => p.email && p.email.toLowerCase() === val.toLowerCase());
-        if (achou) {
-          state.nomeProfAtivo = achou.nome;
-          if (achou.turmas && achou.turmas.length) state.profTurma = achou.turmas[0];
-          if (achou.componentes && achou.componentes.length) state.profComp = achou.componentes[0];
-          fecharModal('modalLogin');
-          alternarPerfil('professor');
-          mostrarToast(`Bem-vindo(a), ${achou.nome}!`, 'success');
-        } else {
-          mostrarToast('E-mail não encontrado na Lotação. Sincronize a planilha ou verifique o cadastro.', 'danger');
-        }
-      }
+    function renderConfiguracao(){
+      const u=EEMA.sessao();
+      return `<div class="space-y-4"><div class="bg-white rounded-2xl p-5 border border-slate-200">
+        <h3 class="font-extrabold text-lg">Banco de dados e ano letivo</h3>
+        <p class="text-sm text-slate-600 mt-2">Esta versão de homologação não contém a URL da planilha oficial. Use somente uma implantação nova vinculada a uma cópia de teste.</p>
+        <label class="block font-bold mt-4">Ano letivo</label><input type="number" min="2020" max="2100" value="${EEMA.ano()}" onchange="trocarAno(this.value)" class="border p-2 rounded-xl"/>
+        <div class="mt-4 font-bold">${EEMA.modo()==='oficial'?'Conectado: '+EEMA.esc(u.email):'Modo demonstração — nomes fictícios; não grava na planilha.'}</div>
+        <button onclick="EEMA.flush().then(()=>statusSincronizacao())" class="mt-3 px-4 py-2 bg-emerald-700 text-white rounded-xl">Tentar enviar pendências</button>
+        <button onclick="EEMA.usarDemo(); location.reload()" class="mt-3 px-4 py-2 border rounded-xl">Sair / demonstração</button>
+        </div><form onsubmit="conectarBancoTeste(event)" class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
+        <h3 class="font-extrabold">Conectar à implantação de teste</h3>
+        <label class="block text-sm">URL /exec do Apps Script <input required type="url" id="apiTeste" class="block w-full p-3 border rounded-xl" placeholder="https://script.google.com/macros/s/…/exec"></label>
+        <label class="block text-sm">E-mail <input required type="email" id="emailTeste" class="block w-full p-3 border rounded-xl"></label>
+        <label class="block text-sm">Senha <input required type="password" id="senhaTeste" class="block w-full p-3 border rounded-xl" autocomplete="current-password"></label>
+        <button id="btnConectarTeste" class="px-5 py-3 rounded-xl bg-emerald-700 text-white font-bold">Conectar</button>
+        </form></div>`
     }
-
     // =========================================================================
     // 7. SIDEBAR, PERFIL E TROCA DINÂMICA DE TEMA POR MÓDULO
     // =========================================================================
@@ -1024,6 +891,7 @@
     }
 
     function alternarPerfil(perfil) {
+      if(EEMA.modo()==='oficial' && EEMA.sessao()?.perfil!==perfil){mostrarToast('Seu perfil é definido no servidor.','warning');return}
       state.perfil = perfil;
       state.dsAlunoNome = null;
       if (perfil === 'professor' && ['cadastros', 'banco', 'bilhetes'].includes(state.modulo)) {
@@ -1047,15 +915,19 @@
     }
 
     const META_MODULOS = {
+      configuracao:{titulo:'Ano letivo e banco de dados',sub:'Conexão segura e histórico por ano'},
+      matriz:{titulo:'Matriz e importação DED',sub:'Notas e deliberações por componente'},
+      consolidado:{titulo:'Consolidado pedagógico final',sub:'Escolha o trimestre de referência e gere os relatórios'},
       inicio: { titulo: 'Painel Geral', sub: 'Bento Dashboard — indicadores, progresso das turmas e atalhos rápidos', corTag: '#4f46e5' },
       cadastros: { titulo: 'Cadastros Centrais', sub: 'Gestão de estudantes (AEE/PDI/Progressão) e Lotação em cards compactos', corTag: '#0891b2' },
       datashow: { titulo: 'Conselho ao Vivo (Datashow)', sub: 'Avaliação qualitativa em tempo real, botão Nota 10 e encaminhamentos', corTag: '#d97706' },
       banco: { titulo: 'Banco & Dossiês', sub: 'Inteligência pedagógica, filtros por desempenho e dossiê completo', corTag: '#059669' },
       professor: { titulo: 'Conselho Trimestral e Final', sub: 'Lançamento 1 clique, diagnóstico da turma, EI com notas e Situação Final', corTag: '#2563eb' },
-      bilhetes: { titulo: 'Bilhetes & Impressões', sub: 'Central Oficial — Pareceres do Datashow, Recuperações, EI, On-line e Resultado Final', corTag: '#e11d48' }
+      bilhetes: { titulo: 'Bilhetes & Impressões', sub: 'Central Oficial — Pareceres do Datashow, Recuperações, Estudos Independentes e Resultado Final', corTag: '#e11d48' }
     };
 
     function navegar(modulo) {
+      if(EEMA.modo()==='oficial'&&state.perfil==='professor'&&!['inicio','professor','datashow','configuracao'].includes(modulo)){mostrarToast('Acesso restrito à equipe pedagógica.','warning');return}
       state.modulo = modulo;
       state.dsAlunoNome = null;
       if (timerHandle) { clearInterval(timerHandle); timerHandle = null; state.dsTimerRodando = false; }
@@ -1075,31 +947,18 @@
 
     function renderizarSidebar() {
       const nav = document.getElementById('sidebarNavContainer');
-      const itens = state.perfil === 'supervisor'
-        ? [
-            { sec: 'Visão Geral' },
-            { id: 'inicio', label: 'Início (Painel)' },
-            { id: 'cadastros', label: 'Cadastros' },
-            { sec: 'Conselho de Classe' },
-            { id: 'datashow', label: 'Datashow ao Vivo' },
-            { id: 'banco', label: 'Banco & Dossiês' },
-            { id: 'professor', label: 'Conselho Trimestral' },
-            { sec: 'Emissão Oficial' },
-            { id: 'bilhetes', label: 'Bilhetes & Impressões' }
-          ]
-        : [
-            { sec: 'Área do Professor' },
-            { id: 'inicio', label: 'Meu Painel' },
-            { id: 'professor', label: 'Conselho Trimestral e Final' },
-            { id: 'datashow', label: 'Datashow (Leitura)' }
-          ];
-
+      const itens=state.perfil==='supervisor' ? [
+        {sec:'Planejamento'}, {id:'inicio',label:'Painel geral'},{id:'configuracao',label:'Ano letivo e banco'},{id:'cadastros',label:'Cadastros e lotação'},
+        {sec:'Avaliação e conselho'},{id:'professor',label:'Lançamentos por componente'},{id:'datashow',label:'Datashow — avaliação qualitativa'},
+        {id:'matriz',label:'Matriz e importação DED'}, {id:'banco',label:'Histórico e dossiês'},
+        {sec:'Etapas de impressão'},{id:'bilhetes',label:'Central de documentos'},{id:'consolidado',label:'Consolidado pedagógico final'}
+      ]:[{sec:'Meu trabalho'},{id:'inicio',label:'Meu painel'},{id:'professor',label:'Lançamentos por componente'},{id:'datashow',label:'Datashow — consulta'},{id:'configuracao',label:'Acesso e ano letivo'}];
       nav.innerHTML = itens.map(it => {
         if (it.sec) return `<div class="hide-on-collapse px-3 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-slate-500">${it.sec}</div>`;
         const ativo = state.modulo === it.id;
         return `
           <button onclick="navegar('${it.id}')" title="${it.label}" class="side-nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-[13px] font-bold transition-all ${ativo ? 'text-white mod-bg-gradient mod-shadow scale-[1.01]' : 'text-slate-300 hover:bg-white/5 hover:text-white'}">
-            <span class="shrink-0 flex items-center justify-center rounded-xl ${ativo ? 'ring-2 ring-white/40' : ''}">${ICONS_2D[it.id]}</span>
+            <span class="shrink-0 flex items-center justify-center rounded-xl ${ativo ? 'ring-2 ring-white/40' : ''}">${ICONS_2D[it.id] || ICONS_2D.doc_final}</span>
             <span class="hide-on-collapse truncate">${it.label}</span>
           </button>`;
       }).join('');
@@ -1113,6 +972,9 @@
       else if (state.modulo === 'banco') main.innerHTML = renderBanco();
       else if (state.modulo === 'professor') main.innerHTML = renderProfessor();
       else if (state.modulo === 'bilhetes') main.innerHTML = renderBilhetes();
+      else if(state.modulo==='configuracao')main.innerHTML=renderConfiguracao();
+      else if(state.modulo==='matriz')main.innerHTML=`<div class="bg-white border rounded-2xl p-5"><h3 class="font-bold text-lg">Matriz integrada</h3><p>Importe e confira as notas e decisões por componente. A mesma matriz alimenta os impressos.</p><button onclick="abrirArquivoExterno('matriz_resultados.html')" class="mt-4 px-4 py-3 bg-emerald-700 text-white rounded-xl">Abrir matriz de resultados</button></div>`;
+      else if(state.modulo==='consolidado')main.innerHTML=renderCentralConsolidado();
       atualizarTodosLogos();
     }
 
@@ -1225,7 +1087,7 @@
               <div class="grid grid-cols-1 gap-2.5">
                 ${atalhoCard('Datashow ao Vivo', 'Botão Estudante Nota 10 + parecer automático', ICONS_2D.datashow, "navegar('datashow')")}
                 ${atalhoCard('Conselho Trimestral e Final', 'Lançamento 1 clique + notas de Estudos Independentes', ICONS_2D.professor, "navegar('professor')")}
-                ${state.perfil === 'supervisor' ? atalhoCard('Bilhetes & Impressões (2026)', 'Datashow, Rec. Trimestral, Final, EI, On-line e Resultado', ICONS_2D.bilhetes, "navegar('bilhetes')") : ''}
+                ${state.perfil === 'supervisor' ? atalhoCard('Bilhetes & Impressões', 'Datashow, Recuperação, Estudos Independentes e Resultado Final', ICONS_2D.bilhetes, "navegar('bilhetes')") : ''}
                 ${state.perfil === 'supervisor' ? atalhoCard('Lotação em Cards Compactos', 'Edite e-mails de acesso e turmas dos professores', ICONS_2D.cadastros, "state.subCadastro='lotacao'; navegar('cadastros')") : ''}
               </div>
             </div>
@@ -1598,7 +1460,7 @@
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
             <div>
               <h3 class="font-display font-extrabold text-base text-slate-900 dark:text-white">Reunião ao Vivo — Selecione a Turma</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Verde = Ótimo/Bom • Vermelho = Precisa de Atenção • Cinza = Pendente</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Verde = Ótimo/Bom • Âmbar = Precisa de Atenção • Cinza = Pendente</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               <button onclick="puxarAvaliacoesTurmaDS(this)" class="px-3.5 py-2 rounded-xl text-white text-xs font-extrabold mod-bg-gradient shadow-sm">
@@ -1662,53 +1524,19 @@
       </div>`;
     }
 
-    async function puxarAvaliacoesTurmaDS(btn) {
-      const orig = btn.innerHTML;
-      btn.disabled = true; btn.innerText = 'Buscando...';
-      const dados = await chamarApiGoogle('carregarAvaliacoesTurma', { turma: state.dsTurma, trimestre: state.dsTrimestre });
-      btn.disabled = false; btn.innerHTML = orig;
-      if (dados && !dados.erro && dados.avaliacoes && dados.avaliacoes[state.dsTurma]) {
-        const dbLocal = lerJSON('mestra_banco_registros', {});
-        const avTurma = dados.avaliacoes[state.dsTurma];
-        for (const al in avTurma) {
-          const reg = avTurma[al][state.dsTrimestre];
-          if (reg) {
-            const n = normNome(al);
-            dbLocal[`${state.dsTurma}_${n}_${state.dsTrimestre}`] = {
-              turma: state.dsTurma, estudante: n, trimestre: state.dsTrimestre,
-              criterios: { convivencia: reg.disciplina, atencao: reg.atencao, conversa: reg.conversa, interesse: reg.interesse, participacao: reg.participacao, aprendizagem: reg.aprendizagem, organizacao: reg.organizacao, ativ_sala: reg.atividades_sala, tarefas_casa: reg.tarefa_casa, frequencia: reg.presenca },
-              conclusao: reg.caracteristica, observacoes: reg.observacoes, outrasSituacoes: reg.outras_situacoes,
-              encEscola: reg.acoes_escola ? reg.acoes_escola.split(';').map(x => x.trim()).filter(Boolean) : [],
-              encFamilia: reg.acoes_familia ? reg.acoes_familia.split(';').map(x => x.trim()).filter(Boolean) : []
-            };
-          }
-        }
-        salvarJSON('mestra_banco_registros', dbLocal);
-        renderizarTelaAtual();
-        mostrarToast(`Avaliações da turma ${state.dsTurma} atualizadas da Planilha!`, 'success');
-      } else {
-        mostrarToast('Nenhuma nova avaliação encontrada na planilha para esta turma.', 'info');
-      }
+    async function puxarAvaliacoesTurmaDS(btn){
+      if(EEMA.modo()==='demo'){mostrarToast('Demonstração: registros fictícios locais.','info');return}
+      const turma=state.dsTurma,trim=state.dsTrimestre,year=EEMA.ano();btn.disabled=true;
+      const sent=await EEMA.flush();
+      if(sent.erro||EEMA.countPending()){btn.disabled=false;mostrarToast('Existem alterações pendentes; os rascunhos foram preservados.','warning');return}
+      const d=await EEMA.request('carregarAvaliacoesTurma',{turma,trimestre:trim},year);btn.disabled=false;
+      if(d.erro||EEMA.ano()!==year||EEMA.countPending()){mostrarToast(d.erro||'Consulta cancelada para preservar rascunhos.','warning');return}
+      EEMA.applyData(d);renderizarTelaAtual();mostrarToast('Avaliações consultadas na planilha.','success')
     }
-
-    function garantirRegDS(nome) {
-      const chave = `${state.dsTurma}_${nome}_${state.dsTrimestre}`;
-      const db = lerJSON('mestra_banco_registros', {});
-      if (!db[chave]) {
-        db[chave] = {
-          turma: state.dsTurma, estudante: nome, trimestre: state.dsTrimestre,
-          criterios: Object.fromEntries(CRITERIOS_DS.map(c => [c.chave, c.opcoes[0].texto])),
-          conclusao: 'BOM/BOA',
-          observacoes: 'O(A) estudante apresenta uma situação geral avaliada como: BOM/BOA.',
-          outrasSituacoes: '',
-          encEscola: ['Reforçar os combinados da turma.', 'Orientar o estudante individualmente.'],
-          encFamilia: ['Acompanhar a organização dos materiais.', 'Estabelecer rotina para realização das tarefas de casa']
-        };
-        salvarJSON('mestra_banco_registros', db);
-      }
-      return db[chave];
+    function garantirRegDS(nome){
+      const chave=state.dsTurma+'_'+normNome(nome)+'_'+state.dsTrimestre,db=lerJSON('mestra_banco_registros',{});
+      return EEMA.normalizarReg(db[chave]||{turma:state.dsTurma,estudante:normNome(nome),trimestre:state.dsTrimestre,criterios:{},conclusao:'',observacoes:'',outrasSituacoes:'',familiaManualIncluidas:[],familiaManualExcluidas:[]})
     }
-
     function abrirAlunoDS(nomeEnc) {
       state.dsAlunoNome = decodeURIComponent(nomeEnc);
       state.dsTimerSec = 180;
@@ -1780,7 +1608,7 @@
             <h4 class="font-display font-extrabold text-xs uppercase tracking-wider text-slate-500 mb-3">10 Critérios de Avaliação</h4>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               ${CRITERIOS_DS.map(c => {
-                const atual = (reg.criterios && reg.criterios[c.chave]) || c.opcoes[0].texto;
+                const atual = (reg.criterios && reg.criterios[c.chave]) || '';
                 return `
                 <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700">
                   <div class="text-[11px] font-extrabold uppercase text-slate-500 dark:text-slate-400 mb-2">${c.nome}</div>
@@ -1838,7 +1666,7 @@
                   <div class="space-y-1.5 max-h-44 overflow-y-auto pr-1">
                     ${ENC_ESCOLA_LIST.map(txt => `
                       <label class="flex items-start gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
-                        <input type="checkbox" ${(reg.encEscola || []).includes(txt) ? 'checked' : ''} onchange="toggleEncDS('encEscola','${txt.replace(/'/g, "\\'")}')" class="mt-0.5 accent-indigo-600 rounded" />
+                        <input type="checkbox" ${(reg.encEscola || []).includes(txt) ? 'checked' : ''} disabled onchange="toggleEncDS('encEscola','${txt.replace(/'/g, "\\'")}')" class="mt-0.5 accent-indigo-600 rounded" />
                         <span>${txt}</span>
                       </label>
                     `).join('')}
@@ -1870,21 +1698,23 @@
       const db = lerJSON('mestra_banco_registros', {});
       const reg = db[chave] || garantirRegDS(state.dsAlunoNome);
       mutator(reg);
-      db[chave] = reg;
-      salvarJSON('mestra_banco_registros', db);
-      return reg;
+      const ajustado=EEMA.normalizarReg(reg);db[chave]=ajustado;
+      salvarJSON('mestra_banco_registros',db);
+      enviarAvaliacaoPlanilha(ajustado);
+      return ajustado;
     }
 
     function recalcularParecerReg(reg, recalcConc) {
       const greens = [], yellows = [], reds = [];
       CRITERIOS_DS.forEach(c => {
-        const v = (reg.criterios && reg.criterios[c.chave]) || c.opcoes[0].texto;
+        const v = (reg.criterios && reg.criterios[c.chave]) || '';
         const limpo = v.replace(/🟢|🟡|🔴/g, '').trim().toLowerCase();
         if (v.startsWith('🟢')) greens.push(`${c.nome} (${limpo})`);
         else if (v.startsWith('🟡')) yellows.push(`${c.nome} (${limpo})`);
         else if (v.startsWith('🔴')) reds.push(`${c.nome} (${limpo})`);
       });
       if (recalcConc) {
+        if(Object.keys(reg.criterios||{}).length<CRITERIOS_DS.length){reg.conclusao='';return;}
         if (reds.length >= 2 || (reds.length + yellows.length) >= 4) reg.conclusao = 'PRECISA DE ATENÇÃO';
         else if (greens.length >= 8) reg.conclusao = 'ÓTIMO(A)';
         else reg.conclusao = 'BOM/BOA';
@@ -1900,8 +1730,8 @@
         CRITERIOS_DS.forEach(c => reg.criterios[c.chave] = c.opcoes[0].texto);
         reg.conclusao = 'ÓTIMO(A)';
         reg.outrasSituacoes = '🌟 Parabéns! Você é um(a) estudante nota 10!';
-        reg.encEscola = ['Reforçar positivamente os avanços.'];
-        reg.encFamilia = ['Incentivar a leitura em casa'];
+        reg.encEscola = [...EEMA.ESCOLA];
+        reg.familiaManualIncluidas=[];reg.familiaManualExcluidas=[];
         recalcularParecerReg(reg, false);
       });
       renderizarTelaAtual();
@@ -1914,8 +1744,7 @@
       const opt = crit.opcoes[optIdx];
       atualizarRegDS(reg => {
         reg.criterios[chave] = opt.texto;
-        (opt.esc || []).forEach(e => { if (!reg.encEscola.includes(e)) reg.encEscola.push(e); });
-        (opt.fam || []).forEach(f => { if (!reg.encFamilia.includes(f)) reg.encFamilia.push(f); });
+        reg.encEscola=[...EEMA.ESCOLA];
         recalcularParecerReg(reg, true);
       });
       renderizarTelaAtual();
@@ -1935,32 +1764,19 @@
       renderizarTelaAtual();
     }
 
-    function toggleEncDS(campo, txt) {
-      if (state.perfil === 'professor') return;
-      atualizarRegDS(reg => {
-        const arr = reg[campo] || [];
-        const i = arr.indexOf(txt);
-        if (i >= 0) arr.splice(i, 1); else arr.push(txt);
-        reg[campo] = arr;
-      });
-      renderizarTelaAtual();
+    function toggleEncDS(campo,txt){
+      if(state.perfil==='professor'||campo!=='encFamilia')return;
+      atualizarRegDS(reg=>{
+        const atual=EEMA.orientacoes(reg).includes(txt);
+        const inc=new Set(reg.familiaManualIncluidas||[]),exc=new Set(reg.familiaManualExcluidas||[]);
+        if(atual){inc.delete(txt);exc.add(txt)}else{exc.delete(txt);inc.add(txt)}
+        reg.familiaManualIncluidas=[...inc];reg.familiaManualExcluidas=[...exc]
+      });renderizarTelaAtual()
     }
-
-    function enviarAvaliacaoPlanilha(reg) {
-      if (state.perfil === 'professor' || !reg) return;
-      chamarApiGoogle('salvarAvaliacao', {
-        trimestre: reg.trimestre, turma: reg.turma, estudante: reg.estudante,
-        disciplina: reg.criterios.convivencia || '', atencao: reg.criterios.atencao || '',
-        conversa: reg.criterios.conversa || '', interesse: reg.criterios.interesse || '',
-        participacao: reg.criterios.participacao || '', aprendizagem: reg.criterios.aprendizagem || '',
-        organizacao: reg.criterios.organizacao || '', atividades_sala: reg.criterios.ativ_sala || '',
-        tarefa_casa: reg.criterios.tarefas_casa || '', presenca: reg.criterios.frequencia || '',
-        caracteristica: reg.conclusao || '', observacoes: reg.observacoes || '',
-        acoes_escola: (reg.encEscola || []).join('; '), acoes_familia: (reg.encFamilia || []).join('; '),
-        outras_situacoes: reg.outrasSituacoes || ''
-      });
+    function enviarAvaliacaoPlanilha(reg){
+      if(state.perfil==='professor'||!reg)return;
+      EEMA.enqueue('salvarAvaliacao',EEMA.dadosReg(reg),reg.turma+'|'+reg.estudante+'|'+reg.trimestre);
     }
-
     function navegarAlunoDS(dir) {
       const lista = lerJSON('mestra_estudantes_' + state.dsTurma, []).map(a => normNome(a.nome));
       const idx = lista.indexOf(state.dsAlunoNome);
@@ -1971,13 +1787,14 @@
       }
     }
 
-    function salvarAvancarDS() {
-      const reg = garantirRegDS(state.dsAlunoNome);
-      enviarAvaliacaoPlanilha(reg);
-      mostrarToast(`Avaliação de ${state.dsAlunoNome} salva na Planilha!`, 'success');
-      navegarAlunoDS(1);
+    async function salvarAvancarDS(){
+      // Não criar avaliação artificial só por abrir o aluno.
+      const reg=garantirRegDS(state.dsAlunoNome);
+      if(!Object.keys(reg.criterios||{}).length){mostrarToast('Nenhum critério selecionado. O estudante continua pendente.','warning');navegarAlunoDS(1);return}
+      enviarAvaliacaoPlanilha(reg);navegarAlunoDS(1);
+      if(EEMA.modo()==='demo'){mostrarToast('Registro guardado localmente na demonstração.','info');return}
+      const r=await EEMA.flush();mostrarToast(r.sucesso===true&&!EEMA.countPending()?'Gravação confirmada no banco.':'Registro local preservado; sincronização pendente.',r.sucesso===true&&!EEMA.countPending()?'success':'warning')
     }
-
     // Atalhos de teclado (Setas ← / → no Datashow)
     window.addEventListener('keydown', (e) => {
       if (state.modulo !== 'datashow' || !state.dsAlunoNome) return;
@@ -2127,7 +1944,7 @@
             <div>
               <label class="text-[11px] font-extrabold uppercase text-slate-500 block mb-1">Componente</label>
               <select onchange="state.profComp=this.value; renderizarTelaAtual();" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-extrabold">
-                ${COMPONENTES_GLOBAIS.map(c => `<option value="${c}" ${state.profComp === c ? 'selected' : ''}>${c}</option>`).join('')}
+                ${COMPONENTES_GLOBAIS.filter(c=>EEMA.sessao()?.perfil!=='professor'||EEMA.sessao().componentes.includes(c)).map(c => `<option value="${c}" ${state.profComp === c ? 'selected' : ''}>${c}</option>`).join('')}
               </select>
             </div>
             <div>
@@ -2214,7 +2031,7 @@
           ${alunos.length === 0 ? `<tr><td colspan="9" class="py-8 text-center text-slate-400 font-bold">Nenhum estudante carregado nesta turma.</td></tr>` :
             alunos.map((a, i) => {
               const n = normNome(a.nome);
-              const st = (resOf[n] && resOf[n][state.profComp] === 'REC') ? 'REC' : 'APROVADO';
+              const st = resOf[n]?.[state.profComp]||EEMA.PEND;
               const bd = (qual.alunos || []).find(x => normNome(x.nome) === n) || {};
               const semPdi = a.aee && a.pdi === 'Não';
               return `
@@ -2225,7 +2042,7 @@
                 </td>
                 <td class="sticky-col-3 py-2 text-center bg-slate-50 dark:bg-slate-900 border-r-2 border-slate-200 dark:border-slate-700">
                   <button onclick="toggleStatusProf('${encodeURIComponent(n)}', 'trim')" class="w-32 py-1.5 rounded-xl text-xs font-extrabold border transition-all active:scale-95 ${st === 'REC' ? 'bg-rose-100 text-rose-800 border-rose-400' : 'bg-emerald-100 text-emerald-800 border-emerald-400'}">
-                    ${st === 'REC' ? '🔴 Recuperação' : '✔ Aprovado'}
+                    ${st === 'REC' ? '🔴 Recuperação' : st===EEMA.PEND?'Não conferido':'✔ Aprovado'}
                   </button>
                 </td>
                 <td class="text-center"><input type="checkbox" ${bd.abaixoMedia ? 'checked' : ''} onchange="toggleDiagProf('${encodeURIComponent(n)}','abaixoMedia',this.checked)" class="w-4 h-4 accent-rose-600 cursor-pointer"/></td>
@@ -2241,8 +2058,8 @@
     }
 
     function renderTabelaEIProf(alunos) {
-      const resOf = lerJSON(`mestra_resultados_${state.profTurma}_3º Trimestre`, {});
-      const pontos = lerJSON(`mestra_pontos_${state.profTurma}_3º Trimestre`, {});
+      const resOf = lerJSON(`mestra_resultados_${state.profTurma}_Estudos Independentes`, {});
+      const pontos = lerJSON(`mestra_pontos_${state.profTurma}_Estudos Independentes`, {});
       return `
       <table class="w-full border-collapse text-xs">
         <thead class="bg-slate-900 text-white uppercase text-[11px]">
@@ -2256,7 +2073,7 @@
         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
           ${alunos.map((a, i) => {
             const n = normNome(a.nome);
-            const st = (resOf[n] && resOf[n][state.profComp] === 'EI') ? 'EI' : 'APROVADO';
+            const st = resOf[n]?.[state.profComp]||EEMA.PEND;
             const pt = (pontos[n] && pontos[n][state.profComp] !== undefined) ? parseFloat(pontos[n][state.profComp]) : null;
             const falta = (pt !== null && pt < 60) ? (60 - pt).toFixed(1).replace('.', ',') : null;
             return `
@@ -2270,7 +2087,7 @@
               </td>
               <td class="py-3 px-4 text-center">
                 <button onclick="toggleStatusProf('${encodeURIComponent(n)}', 'ei')" class="w-44 py-2 rounded-xl text-xs font-extrabold border transition-all ${st === 'EI' ? 'bg-amber-100 text-amber-900 border-amber-400' : 'bg-emerald-100 text-emerald-800 border-emerald-400'}">
-                  ${st === 'EI' ? '🟡 Estudos Indep.' : '✔ Aprovado(a)'}
+                  ${st === 'EI' ? '🟡 Estudos Indep.' : st===EEMA.PEND?'Não conferido':'✔ Aprovado(a)'}
                 </button>
               </td>
             </tr>`;
@@ -2294,17 +2111,17 @@
         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
           ${alunos.map((a, i) => {
             const n = normNome(a.nome);
-            const d = rFinal[n] || { status: 'Não Avaliado', prog: '' };
+            const d = EEMA.normalizarFinal(rFinal[n]||{},pontosF[n]||{});
             let badgeCls = 'bg-emerald-100 text-emerald-800';
             if (d.status.includes('PROGRESSÃO')) badgeCls = 'bg-amber-100 text-amber-900';
-            else if (d.status.includes('ON-LINE') || d.status.includes('JANEIRO')) badgeCls = 'bg-orange-100 text-orange-900';
+            else if (d.status===EEMA.PEND) badgeCls = 'bg-slate-100 text-slate-700';
             else if (d.status.includes('REPROVADO') || d.status.includes('RETIDO')) badgeCls = 'bg-rose-100 text-rose-800';
 
             let det = '';
             if (d.prog) {
               const partes = d.prog.split(',').map(s => s.trim()).filter(Boolean).map(sig => {
                 const cn = MAP_SIGLAS[sig] || sig;
-                const pt = (pontosF[n] && pontosF[n][cn] !== undefined) ? parseFloat(pontosF[n][cn]) : null;
+                const pt = d.componentes?.[cn]?.nota??null;
                 return (pt !== null && pt < 60) ? `${sig}: ${pt.toFixed(1)} pts (Faltam ${(60 - pt).toFixed(1)})` : sig;
               });
               det = `<div class="text-[11px] font-bold text-rose-600 mt-1">${partes.join(' | ')}</div>`;
@@ -2323,19 +2140,21 @@
 
     function toggleStatusProf(nomeEnc, modo) {
       const n = decodeURIComponent(nomeEnc);
-      const chaveFase = modo === 'ei' ? '3º Trimestre' : state.profFase;
+      const chaveFase = modo === 'ei' ? 'Estudos Independentes' : state.profFase;
       const key = `mestra_resultados_${state.profTurma}_${chaveFase}`;
       const res = lerJSON(key, {});
       if (!res[n]) res[n] = {};
       if (modo === 'ei') res[n][state.profComp] = res[n][state.profComp] === 'EI' ? 'APROVADO' : 'EI';
       else res[n][state.profComp] = res[n][state.profComp] === 'REC' ? 'APROVADO' : 'REC';
       salvarJSON(key, res);
+      {const pacote={};for(const [nome,m] of Object.entries(res))if(m[state.profComp]!==undefined)pacote[nome]={[state.profComp]:m[state.profComp]};EEMA.enqueue('salvarResultadosGerais',{turma:state.profTurma,trimestre:chaveFase,avaliacoes:pacote},state.profTurma+'|'+chaveFase+'|'+state.profComp)}
       renderizarTelaAtual();
     }
 
     function marcarTodosAprovadosProf() {
+      if(state.profFase==='FINAL')return;
       const alunos = lerJSON('mestra_estudantes_' + state.profTurma, []);
-      const chaveFase = state.profFase === 'Estudos Independentes' ? '3º Trimestre' : state.profFase;
+      const chaveFase = state.profFase;
       const key = `mestra_resultados_${state.profTurma}_${chaveFase}`;
       const res = lerJSON(key, {});
       alunos.forEach(a => {
@@ -2344,6 +2163,7 @@
         res[n][state.profComp] = 'APROVADO';
       });
       salvarJSON(key, res);
+      {const pacote={};for(const [nome,m] of Object.entries(res))if(m[state.profComp]!==undefined)pacote[nome]={[state.profComp]:m[state.profComp]};EEMA.enqueue('salvarResultadosGerais',{turma:state.profTurma,trimestre:chaveFase,avaliacoes:pacote},state.profTurma+'|'+chaveFase+'|'+state.profComp)}
       renderizarTelaAtual();
       mostrarToast('Todos os estudantes marcados como Aprovados!', 'success');
     }
@@ -2355,137 +2175,64 @@
       let item = q.alunos.find(x => normNome(x.nome) === n);
       if (!item) { item = { nome: n, abaixoMedia: false, falta: false }; q.alunos.push(item); }
       item[campo] = checked;
-      salvarJSON(k, q);
+      salvarJSON(k,q);salvarQualProfAuto(q);
     }
 
     function atualizarQualProf(campo, val, rerender = false) {
       const k = `mestra_prof_${state.profTurma}_${state.profComp}_${state.profFase}`;
       const q = lerJSON(k, { alunos: [], caracteristicas: '', intervencaoSN: 'Sim', metodologia: '' });
       q[campo] = val;
-      salvarJSON(k, q);
+      salvarJSON(k,q);salvarQualProfAuto(q);
       if (rerender) renderizarTelaAtual();
     }
 
+    function salvarQualProfAuto(q){EEMA.enqueue('salvarMatrizProfessor',{turma:state.profTurma,componente:state.profComp,trimestre:state.profFase,professor:state.nomeProfAtivo,caracteristicas:q.caracteristicas,intervencaoSN:q.intervencaoSN,metodologia:q.metodologia,alunos:q.alunos},state.profTurma+'|'+state.profFase+'|'+state.profComp)}
     async function salvarMatrizProfPlanilha(btn) {
       const orig = btn.innerHTML;
       btn.disabled = true; btn.innerText = 'Enviando para a Planilha Google...';
       const kQual = `mestra_prof_${state.profTurma}_${state.profComp}_${state.profFase}`;
       const qual = lerJSON(kQual, { alunos: [], caracteristicas: '', intervencaoSN: 'Sim', metodologia: '' });
-      const chaveGravar = state.profFase === 'Estudos Independentes' ? '3º Trimestre' : state.profFase;
+      const chaveGravar = state.profFase;
       const resOf = lerJSON(`mestra_resultados_${state.profTurma}_${chaveGravar}`, {});
       const pacote = {};
       lerJSON('mestra_estudantes_' + state.profTurma, []).forEach(a => {
         const n = normNome(a.nome);
-        pacote[n] = { [state.profComp]: (resOf[n] && resOf[n][state.profComp]) || 'APROVADO' };
+        if(resOf[n]&&resOf[n][state.profComp]!==undefined)pacote[n] = { [state.profComp]: resOf[n][state.profComp] };
       });
 
-      await chamarApiGoogle('salvarMatrizProfessor', {
+      const r1=await chamarApiGoogle('salvarMatrizProfessor', {
         turma: state.profTurma, componente: state.profComp, trimestre: state.profFase,
         professor: state.nomeProfAtivo, caracteristicas: qual.caracteristicas,
         intervencaoSN: qual.intervencaoSN, metodologia: qual.metodologia, alunos: qual.alunos
       });
       const r2 = await chamarApiGoogle('salvarResultadosGerais', { turma: state.profTurma, trimestre: chaveGravar, avaliacoes: pacote });
       btn.disabled = false; btn.innerHTML = orig;
-      mostrarToast(r2 && !r2.erro ? `Lançamentos de ${state.profComp} (${state.profTurma}) salvos na Planilha!` : 'Salvo localmente.', r2 && !r2.erro ? 'success' : 'warning');
+      mostrarToast(r1?.sucesso===true && r2?.sucesso===true ? `Lançamentos de ${state.profComp} (${state.profTurma}) salvos na Planilha!` : 'Salvo localmente.', r1?.sucesso===true && r2?.sucesso===true ? 'success' : 'warning');
     }
 
     // =========================================================================
     // 13. MÓDULO 6: BILHETES & IMPRESSÕES (ROSA VIBRANTE & FÚCSIA — DESTAQUE)
     // =========================================================================
-    function renderBilhetes() {
-      return `
-      <div class="space-y-6 fade-enter">
-        <!-- SEÇÃO 1: BILHETES E ATA DO DATASHOW (PARECER QUALITATIVO) -->
-        <div class="bg-white dark:bg-slate-900 rounded-[24px] p-6 border border-amber-200/80 dark:border-amber-500/25 shadow-soft">
-          <div class="flex flex-col lg:flex-row gap-6">
-            <div class="flex-1 space-y-4">
-              <div class="flex items-center gap-3">
-                ${ICONS_2D.doc_qualitativo}
-                <div>
-                  <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">Resolução SEE nº 5.234/2026 (Arts. 18 e 19)</span>
-                  <h3 class="font-display font-extrabold text-lg text-slate-900 dark:text-white mt-0.5">1. Bilhetes e Ata do Datashow (Parecer Qualitativo)</h3>
-                </div>
-              </div>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Comunicados trimestrais aos responsáveis com os 10 critérios avaliados e encaminhamentos da equipe — otimizados para 1 folha A4 sem canhoto.</p>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button onclick="abrirArquivoExterno('bilhetes.html')" class="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-500/10 hover:bg-amber-100/80 dark:hover:bg-amber-500/20 border-2 border-amber-200 dark:border-amber-500/30 text-left transition-all flex items-center gap-3">
-                  <div class="shrink-0">${ICONS_2D.doc_qualitativo}</div>
-                  <div>
-                    <div class="text-xs font-extrabold text-slate-900 dark:text-white">Imprimir Bilhetes (Parecer)</div>
-                    <div class="text-[11px] text-amber-800 dark:text-amber-300 font-semibold">Abrir bilhetes.html ↗</div>
-                  </div>
-                </button>
-                <button onclick="abrirArquivoExterno('ata.html')" class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-500/10 hover:bg-indigo-100/80 dark:hover:bg-indigo-500/20 border-2 border-indigo-200 dark:border-indigo-500/30 text-left transition-all flex items-center gap-3">
-                  <div class="shrink-0">${ICONS_2D.doc_ata}</div>
-                  <div>
-                    <div class="text-xs font-extrabold text-slate-900 dark:text-white">Ata Qualitativa da Turma</div>
-                    <div class="text-[11px] text-indigo-800 dark:text-indigo-300 font-semibold">Abrir ata.html ↗</div>
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            <!-- Miniatura Visual A4 com o Logo Escolhido ao Vivo -->
-            <div class="lg:w-72 shrink-0 p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between">
-              <div class="bg-white text-slate-900 rounded-xl p-3 border border-slate-200 shadow-sm space-y-2">
-                <div class="flex items-center gap-2 border-b border-slate-900 pb-1.5">
-                  <div id="miniA4Logo" class="w-8 h-8 flex items-center justify-center shrink-0"></div>
-                  <div class="min-w-0">
-                    <div class="text-[7px] font-extrabold uppercase text-slate-500 truncate">E.E. Mestra Aurora</div>
-                    <div class="text-[8px] font-black leading-tight">CONSOLIDADO DO CONSELHO</div>
-                  </div>
-                </div>
-                <div class="h-2 w-3/4 rounded bg-slate-200"></div>
-                <div class="grid grid-cols-2 gap-1.5">
-                  <div class="h-8 rounded bg-emerald-100 border border-emerald-200"></div>
-                  <div class="h-8 rounded bg-amber-100 border border-amber-200"></div>
-                </div>
-                <div class="h-6 rounded bg-slate-100 border border-slate-200"></div>
-              </div>
-              <button onclick="abrirModalLogo('escola')" class="mt-2.5 w-full py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-[11px] font-extrabold mod-text">
-                🎨 Trocar Logo do Cabeçalho
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- SEÇÃO 2: BILHETES DE RECUPERAÇÃO, EI, ON-LINE E RESULTADO FINAL -->
-        <div class="bg-white dark:bg-slate-900 rounded-[24px] p-6 border border-rose-200/80 dark:border-rose-500/25 shadow-soft space-y-5">
-          <div>
-            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full text-white mod-bg-gradient">Resoluções SEE nº 5.234/2026 • nº 5.243/2026 • nº 5.209/2025</span>
-            <h3 class="font-display font-extrabold text-lg text-slate-900 dark:text-white mt-1">2. Bilhetes de Recuperação e Resultado Final</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Cada modalidade possui faixa de identificação clara, trimestre destacado e mensagens personalizadas de Resultado Final.</p>
-          </div>
-
-          <!-- 5 Cards Separados e Visíveis por Modalidade -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
-            ${cardModalidadeBilhete('Recuperação Trimestral', '1º, 2º e 3º Trimestres (Art. 17, I e II)', ICONS_2D.doc_rec_trim, 'border-blue-200 dark:border-blue-500/30 bg-blue-50/50 dark:bg-blue-500/10', "abrirArquivoExterno('bilhetes_recuperacao.html')")}
-            ${cardModalidadeBilhete('Recuperação Final', '3º Trimestre (Art. 17, II e III)', ICONS_2D.doc_rec_final, 'border-rose-200 dark:border-rose-500/30 bg-rose-50/50 dark:bg-rose-500/10', "abrirArquivoExterno('bilhetes_recuperacao.html')")}
-            ${cardModalidadeBilhete('Estudos Independentes', 'Pós-Conselho (Art. 17, III)', ICONS_2D.doc_ei, 'border-amber-200 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-500/10', "abrirArquivoExterno('bilhetes_recuperacao.html')")}
-            ${cardModalidadeBilhete('Avaliação On-line', 'SEE/MG (Res. 5.209/2025)', ICONS_2D.doc_online, 'border-orange-200 dark:border-orange-500/30 bg-orange-50/50 dark:bg-orange-500/10', "abrirArquivoExterno('bilhetes_recuperacao.html')")}
-            ${cardModalidadeBilhete('Resultado Final', 'Aprovados, Progressão e Retidos', ICONS_2D.doc_final, 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-500/10', "abrirArquivoExterno('bilhetes_recuperacao.html')")}
-          </div>
-
-          <!-- Botões Diretos das Ferramentas Oficiais -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <button onclick="abrirArquivoExterno('matriz_resultados.html')" class="p-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm transition-all text-left flex items-center justify-between">
-              <span>📊 Matriz Consolidada (DED)</span><span>↗</span>
-            </button>
-            <button onclick="abrirArquivoExterno('bilhetes_recuperacao.html')" class="p-3.5 rounded-2xl text-white text-xs font-extrabold mod-bg-gradient shadow-sm hover:opacity-95 transition-all text-left flex items-center justify-between">
-              <span>✉ Bilhetes de Recuperação</span><span>↗</span>
-            </button>
-            <button onclick="abrirArquivoExterno('listas_recuperacao.html')" class="p-3.5 rounded-2xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white text-xs font-extrabold shadow-sm transition-all text-left flex items-center justify-between">
-              <span>📝 Pautas Diárias de Prova</span><span>↗</span>
-            </button>
-            <button onclick="abrirArquivoExterno('ata_final.html')" class="p-3.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow-sm transition-all text-left flex items-center justify-between">
-              <span>📜 Ata Oficial Final</span><span>↗</span>
-            </button>
-          </div>
-        </div>
-      </div>`;
+    function renderCentralConsolidado(){
+      return `<div class="bg-white rounded-[22px] p-6 shadow-soft border space-y-4"><h3 class="font-extrabold text-lg text-emerald-800">Consolidado pedagógico e resultado final</h3>
+      <p class="text-slate-600">O trimestre qualitativo é escolhido no momento da emissão. O resultado acadêmico vem da matriz final do ano letivo selecionado, sem notas numéricas no impresso.</p>
+      <div class="flex gap-3 flex-wrap"><select id="refConsolidado" class="p-3 rounded-xl border"><option value="">Escolha o trimestre de referência</option>${EEMA.TRIM.map(t=>'<option>'+t+'</option>').join('')}</select>
+      <button class="px-5 py-3 rounded-xl bg-emerald-700 text-white font-bold" onclick="abrirConsolidado()">Abrir prévia e imprimir</button></div></div>`
     }
-
+    function abrirConsolidado(){
+      const trim=document.getElementById('refConsolidado').value;
+      if(!trim){mostrarToast('Escolha o trimestre de referência.','warning');return}
+      abrirArquivoExterno('consolidado_final.html?trimestre='+encodeURIComponent(trim))
+    }
+    function renderBilhetes(){
+      const grupos=[
+        ['Avaliação qualitativa do Conselho',[['Bilhetes de avaliação','bilhetes.html'],['Ata qualitativa','ata.html']]],
+        ['Recuperação trimestral',[['1º trimestre','bilhetes_recuperacao.html?fase=REC_T1'],['2º trimestre','bilhetes_recuperacao.html?fase=REC_T2'],['3º trimestre','bilhetes_recuperacao.html?fase=REC_T3'],['Listas de aplicação','listas_recuperacao.html']]],
+        ['Recuperação final e Estudos Independentes',[['Recuperação final','bilhetes_recuperacao.html?fase=REC_FINAL'],['Estudos Independentes','bilhetes_recuperacao.html?fase=EI'],['Listas de Estudos Independentes','listas_recuperacao.html?fase=Estudos%20Independentes']]],
+        ['Resultado final',[['Bilhetes de resultado','bilhetes_recuperacao.html?fase=RESULTADO_FINAL'],['Ata final','ata_final.html'],['Espelho da matriz','matriz_resultados.html?fase=FINAL']]]
+      ];
+      return `<div class="space-y-4">${grupos.map(([titulo,links])=>`<section class="bg-white rounded-2xl border p-5"><h3 class="text-base font-extrabold text-emerald-800 mb-3">${titulo}</h3><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${links.map(([label,url])=>`<button onclick="abrirArquivoExterno('${url}')" class="p-4 border rounded-xl bg-slate-50 text-left hover:border-emerald-600 font-bold">${label} ↗</button>`).join('')}</div></section>`).join('')}${renderCentralConsolidado()}</div>`
+    }
     function cardModalidadeBilhete(titulo, sub, svgIcon, clsCor, onclickStr) {
       return `
       <button onclick="${onclickStr}" class="p-4 rounded-2xl border-2 text-left transition-all hover:shadow-md hover:-translate-y-0.5 flex flex-col justify-between gap-3 ${clsCor}">
@@ -2508,7 +2255,8 @@
     window.addEventListener('DOMContentLoaded', () => {
       carregarPrefsVisuais();
       semearDadosDemoSeVazio();
-      navegar('inicio');
+      const u=EEMA.sessao();if(u){state.perfil=u.perfil;state.nomeProfAtivo=u.nome}
+      atualizaTurmasIntegradas();navegar('inicio');statusSincronizacao();
     });
   </script>
 </body>

@@ -135,10 +135,11 @@
     <h3 style="text-align:center; color:#475569; margin-top:50px;">Selecione a turma acima e clique em "Buscar na Planilha e Gerar".</h3>
   </div>
 
+  <script src="eema-integracao.js"></script>
   <script>
-    const URL_API_GOOGLE = "https://script.google.com/macros/s/AKfycbycgeZKPTqFmL2WNZo91r1ytnjiL7hvBEOVnmvIbHq3RvWaE0OBuglmP1CDE88xB8RC/exec";
+    EEMA.seedDemo();
 
-    const turmasGlobais = ["6R1","6R2","6R3","6R4","7R1","7R2","7R3","7R4","8R1","8R2","8R3","8R4","9R1","9R2","9R3","9R4"];
+    const turmasGlobais = EEMA.turmas();
     const selTurma = document.getElementById("selTurma");
     selTurma.innerHTML = '<option value="">Selecione a Turma...</option>';
     turmasGlobais.forEach(t => selTurma.innerHTML += `<option value="${t}">${t}</option>`);
@@ -169,83 +170,24 @@
 
     function normNome(s) { return (s || "").toString().trim().toUpperCase().replace(/\s+/g, " "); }
 
-    function chamarApi(funcao, dados) {
-      return fetch(URL_API_GOOGLE, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ funcao: funcao, dados: dados })
-      }).then(r => r.json());
-    }
 
     function popularFiltroEstudantes() {
       const turma = selTurma.value;
       const selEst = document.getElementById("selEstudante");
       selEst.innerHTML = '<option value="TODOS">Todos os estudantes avaliados</option>';
       if (!turma) return;
-      const alunos = JSON.parse(localStorage.getItem("mestra_estudantes_" + turma) || "[]");
+      const alunos = JSON.parse(EEMA.getRaw("mestra_estudantes_" + turma) || "[]");
       alunos.forEach(a => { selEst.innerHTML += `<option value="${normNome(a.nome)}">${a.nome}</option>`; });
     }
 
     async function buscarEGerarBilhetes() {
-      const turma = selTurma.value;
-      const trimestre = document.getElementById("selTrimestre").value;
-      const status = document.getElementById("statusBar");
-      const btn = document.getElementById("btnGerar");
-
-      if (!turma) { alert("Selecione a turma primeiro."); return; }
-
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Buscando na Planilha...';
-      status.innerText = `Conectando à Planilha Google para carregar a turma ${turma} (${trimestre})...`;
-
-      try {
-        const [resTudo, resAv] = await Promise.all([
-          chamarApi("carregarTudo", null),
-          chamarApi("carregarAvaliacoesTurma", { turma: turma, trimestre: trimestre })
-        ]);
-
-        if (resTudo && resTudo.estudantes) {
-          for (const t in resTudo.estudantes) localStorage.setItem("mestra_estudantes_" + t, JSON.stringify(resTudo.estudantes[t]));
-        }
-
-        const dbLocal = JSON.parse(localStorage.getItem("mestra_banco_registros") || "{}");
-        if (resAv && resAv.avaliacoes && resAv.avaliacoes[turma]) {
-          const avTurma = resAv.avaliacoes[turma];
-          for (const aluno in avTurma) {
-            const reg = avTurma[aluno][trimestre];
-            if (reg) {
-              const n = normNome(aluno);
-              dbLocal[turma + "_" + n + "_" + trimestre] = {
-                turma: turma, estudante: n, trimestre: trimestre,
-                criterios: {
-                  convivencia: reg.disciplina, atencao: reg.atencao, conversa: reg.conversa,
-                  interesse: reg.interesse, participacao: reg.participacao, aprendizagem: reg.aprendizagem,
-                  organizacao: reg.organizacao, ativ_sala: reg.atividades_sala,
-                  tarefas_casa: reg.tarefa_casa, frequencia: reg.presenca
-                },
-                conclusao: reg.caracteristica, observacoes: reg.observacoes, outrasSituacoes: reg.outras_situacoes,
-                encEscola: reg.acoes_escola ? reg.acoes_escola.split(";").map(x => x.trim()).filter(Boolean) : [],
-                encFamilia: reg.acoes_familia ? reg.acoes_familia.split(";").map(x => x.trim()).filter(Boolean) : []
-              };
-            }
-          }
-          localStorage.setItem("mestra_banco_registros", JSON.stringify(dbLocal));
-        }
-
-        const filtroAtual = document.getElementById("selEstudante").value;
-        popularFiltroEstudantes();
-        document.getElementById("selEstudante").value = filtroAtual;
-        renderizarBilhetes();
-      } catch (err) {
-        console.error(err);
-        status.innerText = "Sem conexão no momento — exibindo os dados guardados neste navegador.";
-        renderizarBilhetes();
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i> Buscar na Planilha e Gerar';
-      }
+      if (!selTurma.value) return alert("Selecione a turma.");
+      const bt=document.getElementById("btnGerar"); bt.disabled=true;
+      const r=await EEMA.sync(); popularFiltroEstudantes(); renderizarBilhetes();
+      if(r.erro) document.getElementById("statusBar").innerText="Dados locais — "+r.erro;
+      bt.disabled=false;
     }
-
+    document.getElementById("inpAno").value=EEMA.ano(); document.getElementById("inpAno").readOnly=true;
     function renderizarBilhetes() {
       const turma = selTurma.value;
       const trimestre = document.getElementById("selTrimestre").value;
@@ -254,8 +196,8 @@
       const container = document.getElementById("relatorioContainer");
       const status = document.getElementById("statusBar");
 
-      const alunosRaw = JSON.parse(localStorage.getItem("mestra_estudantes_" + turma) || "[]");
-      const dbLocal = JSON.parse(localStorage.getItem("mestra_banco_registros") || "{}");
+      const alunosRaw = JSON.parse(EEMA.getRaw("mestra_estudantes_" + turma) || "[]");
+      const dbLocal = JSON.parse(EEMA.getRaw("mestra_banco_registros") || "{}");
 
       const listaFinal = [], vistos = new Set();
       alunosRaw.forEach(a => { const n = normNome(a.nome); if (n && !vistos.has(n)) { vistos.add(n); listaFinal.push(n); } });
@@ -271,7 +213,8 @@
 
       listaFinal.forEach(nomeAluno => {
         if (filtroEst !== "TODOS" && nomeAluno !== filtroEst) return;
-        const reg = dbLocal[turma + "_" + nomeAluno + "_" + trimestre];
+        const raw = dbLocal[turma + "_" + nomeAluno + "_" + trimestre];
+        const reg = raw && EEMA.normalizarReg(raw);
         if (!reg) return;
 
         totalGerados++;
@@ -279,7 +222,7 @@
         let verdesHtml = "", atencaoHtml = "", criteriosEsqHtml = "";
 
         criteriosDetalhados.forEach(ck => {
-          const val = (crit[ck.chave] || "🟢 Acompanhado(a)").toString().trim();
+          const val = (crit[ck.chave] || "Não avaliado").toString().trim();
           const classeCor = val.startsWith("🟡") ? "amarelo" : (val.startsWith("🔴") ? "vermelho" : "");
           criteriosEsqHtml += `
             <div class="crit-item">
@@ -328,7 +271,7 @@
               <div class="school-title">
                 <div class="sub">Escola Estadual Mestra Aurora — Gestão Pedagógica</div>
                 <h1>CONSOLIDADO E ENCAMINHAMENTOS DO CONSELHO DE CLASSE</h1>
-                <div class="legal">Resolução SEE nº 5.234/2026 (Arts. 18 e 19)</div>
+                <div class="legal">Registro pedagógico do Conselho de Classe</div>
               </div>
               <div class="meta-badges">
                 <div class="badge-trim">${trimestre}</div>
@@ -406,5 +349,6 @@
       }
     }
   </script>
+<script>if(EEMA.modo()==='demo'){const p=document.createElement('div');p.className='no-print';p.style.cssText='background:#fef3c7;color:#78350f;padding:8px;text-align:center';p.textContent='DEMONSTRAÇÃO — dados fictícios, sem gravação na planilha oficial';document.body.prepend(p)}</script>
 </body>
 </html>

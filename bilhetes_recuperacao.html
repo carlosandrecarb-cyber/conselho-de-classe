@@ -76,9 +76,9 @@
     .disp-nome { font-size: 7.4pt; font-weight: 900; text-transform: uppercase; color: #334155; }
     .disp-status { font-size: 6.6pt; font-weight: 800; }
 
-    .disp-aprovado { background: #f0fdf4; border-color: #86efac; }
+    .disp-aprovado { background: #fff; border-color: #d9e4dc; }
     .disp-aprovado .disp-nome { color: #14532d; } .disp-aprovado .disp-status { color: #166534; }
-    .disp-rec { background: #fee2e2; border-color: #ef4444; }
+    .disp-rec { background: #ffedd5; border-color: #b45309; }
     .disp-rec .disp-nome { color: #7f1d1d; } .disp-rec .disp-status { color: #991b1b; }
     .disp-ei { background: #fef3c7; border-color: #f59e0b; }
     .disp-ei .disp-nome { color: #78350f; } .disp-ei .disp-status { color: #92400e; }
@@ -114,8 +114,7 @@
       <option value="REC_T2" selected>Recuperação Trimestral — 2º Trimestre</option>
       <option value="REC_T3">Recuperação Trimestral — 3º Trimestre</option>
       <option value="REC_FINAL">Recuperação Final — 3º Trimestre</option>
-      <option value="EI">Estudos Independentes — 3º Trimestre</option>
-      <option value="ONLINE">Avaliação On-line (SEE/MG)</option>
+      <option value="EI">Estudos Independentes</option>
       <option value="RESULTADO_FINAL">★ Resultado Final do Ano Letivo</option>
     </select>
     <select id="selFiltro">
@@ -139,10 +138,11 @@
     <h3 style="text-align:center; color:#475569; margin-top:50px;">Selecione a turma e clique em "Buscar na Planilha e Gerar".</h3>
   </div>
 
+  <script src="eema-integracao.js"></script>
   <script>
-    const URL_API_GOOGLE = "https://script.google.com/macros/s/AKfycbycgeZKPTqFmL2WNZo91r1ytnjiL7hvBEOVnmvIbHq3RvWaE0OBuglmP1CDE88xB8RC/exec";
+    EEMA.seedDemo();
 
-    const turmasGlobais = ["6R1","6R2","6R3","6R4","7R1","7R2","7R3","7R4","8R1","8R2","8R3","8R4","9R1","9R2","9R3","9R4"];
+    const turmasGlobais = EEMA.turmas();
     const selTurma = document.getElementById("selTurma");
     turmasGlobais.forEach(t => selTurma.innerHTML += `<option value="${t}">${t}</option>`);
 
@@ -157,41 +157,13 @@
 
     function normNome(s) { return (s || "").toString().trim().toUpperCase().replace(/\s+/g, " "); }
 
-    async function buscarEGerar() {
-      const btn = document.getElementById("btnGerar");
-      const status = document.getElementById("statusBar");
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sincronizando...';
-      status.innerText = "Buscando estudantes e resultados atualizados da Planilha Google...";
-
-      try {
-        const res = await fetch(URL_API_GOOGLE, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ funcao: "carregarTudo", dados: null })
-        });
-        const dados = await res.json();
-        if (dados && !dados.erro) {
-          if (dados.estudantes) {
-            for (const t in dados.estudantes) localStorage.setItem("mestra_estudantes_" + t, JSON.stringify(dados.estudantes[t]));
-          }
-          if (dados.resultadosTrimestrais) {
-            for (const k in dados.resultadosTrimestrais) localStorage.setItem("mestra_resultados_" + k, JSON.stringify(dados.resultadosTrimestrais[k]));
-          }
-          if (dados.resultadosFinais) {
-            for (const k in dados.resultadosFinais) localStorage.setItem("mestra_resultados_final_" + k, JSON.stringify(dados.resultadosFinais[k]));
-          }
-        }
-      } catch (e) {
-        console.error(e);
-        status.innerText = "Sem conexão — usando os dados guardados neste navegador.";
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i> Buscar na Planilha e Gerar';
-        gerarBilhetes();
-      }
+    const faseInicial=new URLSearchParams(location.search).get("fase");
+    if(faseInicial && Array.from(document.getElementById("selModalidade").options).some(o=>o.value===faseInicial))document.getElementById("selModalidade").value=faseInicial;
+    document.getElementById("inpAno").value=EEMA.ano();document.getElementById("inpAno").readOnly=true;
+    async function buscarEGerar(){
+      const btn=document.getElementById("btnGerar");btn.disabled=true;
+      const r=await EEMA.sync();gerarBilhetes();if(r.erro)document.getElementById("statusBar").innerText+=" — dados locais: "+r.erro;btn.disabled=false;
     }
-
     function gerarBilhetes() {
       const turma = selTurma.value;
       const mod = document.getElementById("selModalidade").value;
@@ -200,7 +172,7 @@
       const container = document.getElementById("relatorioContainer");
       const status = document.getElementById("statusBar");
 
-      const alunosRaw = JSON.parse(localStorage.getItem("mestra_estudantes_" + turma) || "[]");
+      const alunosRaw = JSON.parse(EEMA.getRaw("mestra_estudantes_" + turma) || "[]");
       const alunos = [], vistos = new Set();
       alunosRaw.forEach(a => { const n = normNome(a.nome); if (n && !vistos.has(n)) { vistos.add(n); alunos.push(n); } });
 
@@ -211,105 +183,40 @@
 
       const bilhetesHtml = [];
 
-      if (mod === "RESULTADO_FINAL" || mod === "ONLINE") {
-        const notasSalvas = JSON.parse(localStorage.getItem("mestra_resultados_final_" + turma) || "{}");
-        const notasT3 = JSON.parse(localStorage.getItem("mestra_resultados_" + turma + "_3º Trimestre") || "{}");
-
-        alunos.forEach(nome => {
-          const d = notasSalvas[nome] || { status: "APROVADO(A)", prog: "" };
-          const isOnline = d.status.includes("JANEIRO") || d.status.includes("ON-LINE") || d.status.includes("ELETRÔNICA");
-          const isProg = d.status.includes("PROGRESSÃO");
-          const isRep = d.status.includes("REPROVADO") || d.status.includes("RETIDO");
-          const temPendencia = isOnline || isProg || isRep;
-
-          if (mod === "ONLINE" && !isOnline && filtro === "INTERVENCAO") return;
-          if (filtro === "INTERVENCAO" && !temPendencia) return;
-
-          const siglasRetidas = d.prog ? d.prog.split(",").map(x => x.trim()).filter(Boolean) : [];
-          let gridHtml = "";
-
-          componentes.forEach(c => {
-            const sigla = Object.keys(mapSiglas).find(k => mapSiglas[k] === c);
-            const retido = siglasRetidas.includes(sigla) || siglasRetidas.includes(c) || (notasT3[nome] && notasT3[nome][c] === "PROVA");
-            let css = "disp-aprovado", txt = "APROVADO(A)";
-            if (retido) {
-              if (mod === "ONLINE" || isOnline) { css = "disp-online"; txt = "AVALIAÇÃO ON-LINE"; }
-              else if (isProg) { css = "disp-ei"; txt = "PROGRESSÃO PARCIAL"; }
-              else if (isRep) { css = "disp-rec"; txt = "RETIDO(A)"; }
-            }
-            gridHtml += `<div class="disp-item ${css}"><span class="disp-nome">${c}</span><span class="disp-status">${txt}</span></div>`;
-          });
-
-          if (mod === "ONLINE") {
-            const baseLegal = "Resolução SEE nº 5.234/2026 (Art. 17, inciso IV) e Resolução SEE nº 5.209/2025";
-            const aviso = isOnline
-              ? `Senhor(a) Responsável, em cumprimento à <strong>${baseLegal}</strong>, comunicamos que o(a) estudante foi encaminhado(a) para os Estudos com Apoio Direcionado e <strong>Avaliação On-line (SEE/MG)</strong> nos componentes destacados, a ser realizada antes do início do próximo ano letivo.`
-              : `Senhor(a) Responsável, comunicamos que o(a) estudante <strong>não necessita realizar a Avaliação On-line (SEE/MG)</strong>, tendo concluído esta etapa com aproveitamento satisfatório.`;
-            const msgExtra = isOnline
-              ? `<div class="mensagem-final-box msg-online"><strong>Mensagem à Família:</strong> Esta é uma oportunidade importante para consolidar as aprendizagens essenciais. Contamos com o acompanhamento e o incentivo da família na participação da Avaliação On-line.</div>`
-              : `<div class="mensagem-final-box msg-aprovado"><strong>Parabéns!</strong> Agradecemos o empenho do(a) estudante e a parceria constante da família ao longo do ano letivo.</div>`;
-
-            bilhetesHtml.push(montarBilhete({
-              nome, turma, ano,
-              faixaClasse: "faixa-online",
-              faixaEsq: "Tipo: Avaliação On-line (SEE/MG)",
-              faixaDir: `Encerramento • Ano Letivo ${ano}`,
-              classeTexto: isOnline ? "texto-oficial" : "texto-sucesso",
-              avisoLegal: aviso,
-              gridHtml,
-              mensagemExtra: msgExtra
-            }));
-          } else {
-            let baseLegal = "", aviso = "", classeTexto = "texto-oficial", msgExtra = "";
-            if (isOnline) {
-              baseLegal = "Resolução SEE nº 5.234/2026 (Art. 17, inciso IV e Art. 22) e Resolução SEE nº 5.209/2025";
-              aviso = `Senhor(a) Responsável, em cumprimento à <strong>${baseLegal}</strong>, comunicamos o resultado final do ano letivo de ${ano}: o(a) estudante deverá realizar a <strong>Avaliação On-line (SEE/MG)</strong> nos componentes destacados.`;
-              msgExtra = `<div class="mensagem-final-box msg-online"><strong>Orientação:</strong> Ainda há tempo de avançar! A Avaliação On-line é uma oportunidade oficial para consolidar as aprendizagens pendentes. Procure a secretaria/supervisão para conferir as datas e horários.</div>`;
-            } else if (isProg) {
-              baseLegal = "Resolução SEE nº 5.234/2026 (Art. 22) e Resolução SEE nº 5.243/2026 (Arts. 98 a 102)";
-              aviso = `Senhor(a) Responsável, em cumprimento à <strong>${baseLegal}</strong>, comunicamos o resultado final do ano letivo de ${ano}: o(a) estudante foi <strong>APROVADO(A) COM PROGRESSÃO PARCIAL</strong> nos componentes destacados.`;
-              msgExtra = `<div class="mensagem-final-box msg-progressao"><strong>Mensagem à Família:</strong> O(a) estudante avançará para o próximo ano de escolaridade e contará com estudos orientados de Progressão Parcial nos componentes em destaque. Com organização e parceria entre escola e família, superará essa etapa com sucesso!</div>`;
-            } else if (isRep) {
-              baseLegal = "Resolução SEE nº 5.234/2026 (Art. 15, § 3º e Art. 22)";
-              aviso = `Senhor(a) Responsável, em cumprimento à <strong>${baseLegal}</strong>, comunicamos o resultado final do ano letivo de ${ano}: após todas as oportunidades de intervenção e recuperação ofertadas, o(a) estudante foi <strong>RETIDO(A) / REPROVADO(A)</strong> nos componentes destacados.`;
-              msgExtra = `<div class="mensagem-final-box msg-retido"><strong>Mensagem à Família:</strong> Sabemos que este resultado exige atenção, mas cada estudante tem seu tempo de aprendizagem. Nossa escola segue de portas abertas para acolher, reorganizar a rotina de estudos e caminhar junto com a família no próximo ano letivo.</div>`;
-            } else {
-              baseLegal = "Resolução SEE nº 5.234/2026 (Art. 15, § 3º e Art. 22)";
-              aviso = `Senhor(a) Responsável, em cumprimento à <strong>${baseLegal}</strong>, comunicamos o resultado final do ano letivo de ${ano}: o(a) estudante foi <strong>APROVADO(A)</strong> em todos os componentes curriculares.`;
-              classeTexto = "texto-sucesso";
-              msgExtra = `<div class="mensagem-final-box msg-aprovado"><strong>🌟 Parabéns pela Aprovação!</strong> Celebramos a dedicação e as conquistas do(a) estudante ao longo de ${ano}. Agradecemos profundamente a parceria da família e desejamos excelentes férias e um próximo ano de ainda mais sucesso!</div>`;
-            }
-
-            bilhetesHtml.push(montarBilhete({
-              nome, turma, ano,
-              faixaClasse: "faixa-resultado",
-              faixaEsq: "Comunicado: Resultado Final",
-              faixaDir: `Ano Letivo ${ano}`,
-              classeTexto,
-              avisoLegal: aviso,
-              gridHtml,
-              mensagemExtra: msgExtra
-            }));
-          }
+      if (mod === "RESULTADO_FINAL") {
+        const notasSalvas=EEMA.ler("mestra_resultados_final_"+turma,{});
+        alunos.forEach(nome=>{
+          const d=EEMA.normalizarFinal(notasSalvas[nome]||{});
+          const falta=d.status===EEMA.PEND, aprovado=d.status===EEMA.AP;
+          if(filtro==="INTERVENCAO" && aprovado)return;
+          const gridHtml=componentes.map(c=>{
+            const sit=d.componentes[c].situacao;
+            const txt=sit===EEMA.AP+" PELO CONSELHO"?EEMA.AP:sit;
+            const css=txt===EEMA.AP?"disp-aprovado":txt===EEMA.PEND?"disp-ei":txt===EEMA.REP?"disp-rec":"disp-ei";
+            return `<div class="disp-item ${css}"><span class="disp-nome">${c}</span><span class="disp-status">${txt}</span></div>`;
+          }).join("");
+          const aviso=falta?"Resultado ainda não conferido. Consulte a equipe pedagógica.":`Comunicamos o resultado final do ano letivo de ${ano}: <strong>${d.status}</strong>.`;
+          const msg=aprovado?"Parabéns pela aprovação! Celebramos a dedicação e as conquistas ao longo do ano letivo.":d.status===EEMA.PP?"O(a) estudante avançará para o próximo ano de escolaridade com acompanhamento dos componentes em progressão parcial.":d.status===EEMA.REP?"A escola e a família continuarão trabalhando em conjunto para apoiar a aprendizagem.":"Aguarde a conferência do Conselho de Classe.";
+          bilhetesHtml.push(montarBilhete({nome,turma,ano,faixaClasse:"faixa-resultado",faixaEsq:"Resultado final",faixaDir:"Ano letivo "+ano,classeTexto:aprovado?"texto-sucesso":"texto-oficial",avisoLegal:aviso,gridHtml,mensagemExtra:`<div class="mensagem-final-box ${aprovado?'msg-aprovado':'msg-progressao'}">${msg}</div>`}));
         });
       } else {
         const configMod = {
-          "REC_T1": { chave: "1º Trimestre", tipo: "Recuperação Trimestral", periodo: "1º Trimestre", faixa: "faixa-trimestral", legal: "Resolução SEE nº 5.234/2026 (Art. 17, incisos I e II, e Art. 18)" },
-          "REC_T2": { chave: "2º Trimestre", tipo: "Recuperação Trimestral", periodo: "2º Trimestre", faixa: "faixa-trimestral", legal: "Resolução SEE nº 5.234/2026 (Art. 17, incisos I e II, e Art. 18)" },
-          "REC_T3": { chave: "3º Trimestre", tipo: "Recuperação Trimestral", periodo: "3º Trimestre", faixa: "faixa-trimestral", legal: "Resolução SEE nº 5.234/2026 (Art. 17, incisos I e II, e Art. 18)" },
-          "REC_FINAL": { chave: "3º Trimestre", tipo: "Recuperação Final", periodo: "3º Trimestre", faixa: "faixa-final", legal: "Resolução SEE nº 5.234/2026 (Art. 17, incisos II e III, e Art. 18)" },
-          "EI": { chave: "3º Trimestre", tipo: "Estudos Independentes", periodo: "3º Trimestre (Pós-Conselho)", faixa: "faixa-ei", legal: "Resolução SEE nº 5.234/2026 (Art. 17, inciso III, e Art. 22)" }
+          "REC_T1": { chave: "1º Trimestre", tipo: "Recuperação Trimestral", periodo: "1º Trimestre", faixa: "faixa-trimestral", legal: "registro do Conselho de Classe" },
+          "REC_T2": { chave: "2º Trimestre", tipo: "Recuperação Trimestral", periodo: "2º Trimestre", faixa: "faixa-trimestral", legal: "registro do Conselho de Classe" },
+          "REC_T3": { chave: "3º Trimestre", tipo: "Recuperação Trimestral", periodo: "3º Trimestre", faixa: "faixa-trimestral", legal: "registro do Conselho de Classe" },
+          "REC_FINAL": { chave: "Recuperação Final", tipo: "Recuperação Final", periodo: "3º Trimestre", faixa: "faixa-final", legal: "registro do Conselho de Classe" },
+          "EI": { chave: "Estudos Independentes", tipo: "Estudos Independentes", periodo: "Estudos Independentes", faixa: "faixa-ei", legal: "registro do Conselho de Classe" }
         }[mod];
 
-        const notasSalvas = JSON.parse(localStorage.getItem("mestra_resultados_" + turma + "_" + configMod.chave) || "{}");
+        const notasSalvas = JSON.parse(EEMA.getRaw("mestra_resultados_" + turma + "_" + configMod.chave) || "{}");
 
         alunos.forEach(nome => {
           const dadosAluno = notasSalvas[nome] || {};
-          let temProblema = false;
+          let temProblema = false, naoConferido=false;
           let gridHtml = "";
 
           componentes.forEach(c => {
-            const st = dadosAluno[c] || "APROVADO";
+            const st = dadosAluno[c] || EEMA.PEND;
             let css = "disp-aprovado", txt = "APROVADO(A)";
             if (mod === "EI") {
               if (st === "EI") { css = "disp-ei"; txt = "ESTUDOS INDEPENDENTES"; temProblema = true; }
@@ -322,12 +229,13 @@
               else if (st === "EI") { css = "disp-ei"; txt = "ESTUDOS INDEPENDENTES"; temProblema = true; }
               else if (st === "REP") { css = "disp-rec"; txt = "RETIDO(A)"; temProblema = true; }
             }
+            if(st===EEMA.PEND){css="disp-ei";txt=EEMA.PEND;naoConferido=true;}
             gridHtml += `<div class="disp-item ${css}"><span class="disp-nome">${c}</span><span class="disp-status">${txt}</span></div>`;
           });
 
-          if (filtro === "INTERVENCAO" && !temProblema) return;
+          if (filtro === "INTERVENCAO" && !temProblema && !naoConferido) return;
 
-          const avisoLegal = temProblema
+          const avisoLegal = naoConferido ? "Há componentes ainda não conferidos. Consulte a equipe pedagógica." : temProblema
             ? `Senhor(a) Responsável, em cumprimento à <strong>${configMod.legal}</strong>, comunicamos que o(a) estudante encontra-se em <strong>${configMod.tipo}</strong> (${configMod.periodo}) nos componentes destacados. É fundamental o acompanhamento da família para a superação das dificuldades de aprendizagem.`
             : `Senhor(a) Responsável, em cumprimento à <strong>${configMod.legal}</strong>, comunicamos que o(a) estudante obteve aproveitamento satisfatório em todos os componentes curriculares no <strong>${configMod.periodo}</strong>. Parabéns e agradecemos a parceria da família!`;
 
@@ -379,8 +287,8 @@
           </div>
 
           <div class="tarja-estudante">
-            <span>ESTUDANTE: ${cfg.nome}</span>
-            <span>TURMA: ${cfg.turma}</span>
+            <span>ESTUDANTE: ${EEMA.esc(cfg.nome)}</span>
+            <span>TURMA: ${EEMA.esc(cfg.turma)}</span>
           </div>
 
           <div class="${cfg.classeTexto}">${cfg.avisoLegal}</div>
@@ -394,5 +302,6 @@
       </div>`;
     }
   </script>
+<script>if(EEMA.modo()==='demo'){const p=document.createElement('div');p.className='no-print';p.style.cssText='background:#fef3c7;color:#78350f;padding:8px;text-align:center';p.textContent='DEMONSTRAÇÃO — dados fictícios, sem gravação na planilha oficial';document.body.prepend(p)}</script>
 </body>
 </html>
