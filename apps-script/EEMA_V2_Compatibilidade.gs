@@ -1,14 +1,16 @@
 /**
  * COMPLEMENTO DO SERVIDOR PROTEGIDO V2 — HOMOLOGAÇÃO SOMENTE.
  * Não substitui as funções de autenticação, de revisão ou de auditoria existentes.
- * Não implantar ainda. Depende da conferência dos cabeçalhos e cópia de teste.
+ * Não implantar ainda. Depende da conferência do JSON das matrículas e cópia de teste.
+ * Requer EEMA_V2_Matriculas.gs no mesmo projeto.
  *
  * Dentro do switch do doPost existente, após autenticar e obter o lock, acrescentar:
  * case 'carregarContextoIntegradoV2': resultado=v2ContextoIntegrado_(ss,acesso,d); break;
  * case 'salvarDatashowLoteV2': resultado=v2SalvarDatashowLoteIntegrado_(ss,acesso,d); break;
  *
  * Acrescentar ANO_BASE_NAO_VALIDADO, HOMOLOGACAO_NAO_CONFIGURADA,
- * CONTROLE_DUPLICADO e REGISTRO_DUPLICADO à lista de erros permitidos.
+ * CONTROLE_DUPLICADO, REGISTRO_DUPLICADO, ANO_SEM_MATRICULAS e erros
+ * MATRICULA_* à lista de erros permitidos (somente códigos, nunca dados pessoais).
  * Para habilitar, SOMENTE na cópia revisada: propriedades
  * V2_HOMOLOGACAO = SIM e V2_ANO_BASE = ano validado do BASE_ESTUDANTES.
  * Não gerar chave nova ou alterar V2_PLANILHA_ID na planilha oficial.
@@ -17,7 +19,7 @@ function v2HomologacaoAno_(d){
   const p=PropertiesService.getScriptProperties();
   if(p.getProperty('V2_HOMOLOGACAO')!=='SIM')throw new Error('HOMOLOGACAO_NAO_CONFIGURADA');
   const ano=String(d.ano||''),base=p.getProperty('V2_ANO_BASE');
-  // A base atual não inclui ano na chave de matrícula. Não reutilizar dados de 2026 em 2027.
+  // O cadastro possui ano letivo. Esta trava adicional impede testar ano não validado.
   if(!/^20\d{2}$/.test(ano)||ano!==base)throw new Error('ANO_BASE_NAO_VALIDADO');
   return ano;
 }
@@ -27,13 +29,9 @@ function v2ContextoIntegrado_(ss,a,d){
   if(a.perfil!=='ESPECIALISTA')throw new Error('ACESSO_NEGADO');
   const out={ano:Number(ano),turmas:a.turmas,estudantes:{},avaliacoes:{},revisoes:{},controles:{},
     modulos:['DATASHOW'],resultadoFinalDisponivel:false};
-  const professores=new Set(a.turmas);
-  for(const r of v2Linhas_(ss,'BASE_ESTUDANTES')){
-    const t=v2Norm_(r[2]),n=v2Norm_(r[1]);if(!professores.has(t)||!n)continue;
-    const lista=out.estudantes[t]||(out.estudantes[t]=[]);
-    if(lista.some(x=>x.nome===n))throw Error('REGISTRO_DUPLICADO');
-    lista.push({numero:r[0],nome:n});
-  }
+  out.estudantes=v2MatriculasIntegradas_(ss,ano,a.turmas);
+  out.turmas=Object.keys(out.estudantes).sort();
+  const professores=new Set(out.turmas);
   for(const r of v2Linhas_(ss,'V2_CONTROLE_CONSELHO')){
     const t=v2Norm_(r[1]),tri=r[2];if(String(r[0])!==ano||!professores.has(t))continue;
     const k=t+'|'+tri;if(Object.prototype.hasOwnProperty.call(out.controles,k))throw Error('CONTROLE_DUPLICADO');
@@ -71,7 +69,7 @@ function v2SalvarDatashowLoteIntegrado_(ss,a,d){
       if(!Number.isInteger(op.revisao)||op.revisao<0)throw Error('CONFLITO_REVISAO');
       const dados={ano,turma:k.turma,trimestre:k.tri,estudante:nome,revisao:op.revisao,registro:v2RegistroIntegrado_(x)};
       try{
-        const r=v2SalvarDatashow_(ss,a,dados);confirmados.push(id);revisoes[id]={chave,revisao:r.revisao};
+        const r=v2SalvarDatashowIntegrado_(ss,a,dados);confirmados.push(id);revisoes[id]={chave,revisao:r.revisao};
       }catch(e){
         // Uma resposta perdida pode ser reenviada. Só aceitar conteúdo idêntico,
         // exatamente uma revisão posterior e auditoria concluída para o mesmo usuário.
