@@ -1,8 +1,9 @@
 /**
  * ADAPTADOR EM HOMOLOGAÇÃO — leitura de BASE_ESTUDANTES conforme cabeçalhos
  * confirmados: DATA_HORA | ANO_LETIVO | TURMA | DADOS_ALUNOS_JSON.
- * O diagnóstico de formato interno ainda precisa ser confirmado. Formato
- * desconhecido, identidade ambígua ou duplicidade bloqueia a integração;
+ * O diagnóstico de 20/12 mostrou 453 linhas sem ano/JSON válido apesar dos
+ * cabeçalhos. Aceitar formato legado apenas após conferência explícita.
+ * Formato desconhecido, identidade ambígua ou duplicidade bloqueia a integração;
  * nunca substitui uma lista oficial por uma lista vazia ou de outro ano.
  */
 function v2MatriculaChave_(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
@@ -23,7 +24,7 @@ function v2MatriculaObjetos_(v){
   if(Array.isArray(lista))return v2MatriculaObjetos_(lista);
   throw Error('MATRICULA_JSON_NAO_RECONHECIDO');
 }
-function v2MatriculasIntegradas_(ss,ano,turmas){
+function v2MatriculasJSON_(ss,ano,turmas){
   ano=String(ano||'');
   if(!/^20\d{2}$/.test(ano)||!Array.isArray(turmas))throw Error('PERIODO_INVALIDO');
   const permitidas=new Set(turmas.map(v2Norm_)),alunos=Object.create(null),chaves=new Set(),ids=new Set();
@@ -49,7 +50,50 @@ function v2MatriculasIntegradas_(ss,ano,turmas){
   if(!Object.keys(alunos).length)throw Error('ANO_SEM_MATRICULAS');
   return alunos
 }
+/**
+ * O histórico tem ano explícito e turma/nome: pode ser consultado sem
+ * transformar seus participantes em lista ativa. Sem IDs, sem edição.
+ */
+function v2MatriculasHistorico_(ss,ano,turmas){
+  const permitidas=new Set(turmas.map(v2Norm_)),alunos=Object.create(null),chaves=new Set();
+  for(const r of v2Linhas_(ss,'V2_DATASHOW')){
+    if(String(r[0]).trim()!==ano)continue;
+    const t=v2Norm_(r[1]),nome=v2Norm_(r[3]);if(!permitidas.has(t)||!nome)continue;
+    const k=JSON.stringify([ano,t,nome]);if(chaves.has(k))continue;chaves.add(k);
+    (alunos[t]||(alunos[t]=[])).push({nome,numero:'',id:'',historico:true});
+  }
+  if(!Object.keys(alunos).length)throw Error('ANO_SEM_MATRICULAS');
+  return alunos
+}
+function v2LayoutMatriculas_(){
+  return PropertiesService.getScriptProperties().getProperty('V2_LAYOUT_MATRICULAS')||'JSON';
+}
+function v2MatriculasLegado_(ss,ano,turmas,aba){
+  const p=PropertiesService.getScriptProperties();
+  if(p.getProperty('V2_ANO_BASE')!==ano||p.getProperty('V2_MATRICULAS_CONFERIDAS')!=='SIM')throw Error('MATRICULAS_LEGADAS_NAO_VALIDADAS');
+  if(!['BASE_ESTUDANTES','ESTUDANTES'].includes(aba))throw Error('MATRICULA_FONTE_INVALIDA');
+  const permitidas=new Set(turmas.map(v2Norm_)),alunos=Object.create(null),chaves=new Set();
+  for(const r of v2Linhas_(ss,aba)){
+    const t=v2Norm_(r[2]);if(!permitidas.has(t))continue;
+    const numero=String(r[0]??'').trim(),nome=v2Norm_(r[1]);
+    if(!nome||/^20\d{2}$/.test(nome)||!/^\d+$/.test(numero))throw Error('MATRICULA_LEGADA_INVALIDA');
+    const chave=JSON.stringify([ano,t,nome]);if(chaves.has(chave))throw Error('MATRICULA_DUPLICADA');chaves.add(chave);
+    // Número da chamada NÃO é ID. Não associar resultados automaticamente.
+    (alunos[t]||(alunos[t]=[])).push({nome,numero,id:'',fonte:aba});
+  }
+  if(!Object.keys(alunos).length)throw Error('ANO_SEM_MATRICULAS');
+  return alunos
+}
+function v2MatriculasIntegradas_(ss,ano,turmas){
+  ano=String(ano||'');if(!/^20\d{2}$/.test(ano)||!Array.isArray(turmas))throw Error('PERIODO_INVALIDO');
+  const layout=v2LayoutMatriculas_();
+  if(layout==='HISTORICO_DATASHOW')return v2MatriculasHistorico_(ss,ano,turmas);
+  if(layout==='BASE_ABC'||layout==='ESTUDANTES_ABC')return v2MatriculasLegado_(ss,ano,turmas,layout==='BASE_ABC'?'BASE_ESTUDANTES':'ESTUDANTES');
+  if(layout!=='JSON')throw Error('MATRICULA_FONTE_INVALIDA');
+  return v2MatriculasJSON_(ss,ano,turmas)
+}
 function v2MatriculaExiste_(ss,k,nome){
+  if(v2LayoutMatriculas_()==='HISTORICO_DATASHOW')throw Error('HISTORICO_SOMENTE_LEITURA');
   const lista=v2MatriculasIntegradas_(ss,k.ano,[k.turma])[k.turma]||[];
   if(lista.filter(a=>a.nome===nome).length!==1)throw Error('ESTUDANTE_INVALIDO');
 }

@@ -14,3 +14,7 @@ const reg=Object.values(E.ler('mestra_banco_registros',{})).find(r=>r.estudante=
 assert.equal(reg.encEscola.length,12);assert.ok(reg.encFamilia.length>0);
 E.gravar('teste','ano 2026');E.setAno(2027);assert.equal(E.ler('teste',null),null);E.setAno(2026);assert.equal(E.ler('teste',null),'ano 2026');
 console.log('PASS: três resultados; não conferido; decisão; ações; orientação automática; separação por ano.');
+// Resultado geral legado sozinho não prova aprovação dos nove componentes.
+assert.equal(E.normalizarFinal({status:E.AP}).status,E.PEND);
+assert.equal(E.normalizarFinal({status:E.PP,prog:'MAT'}).status,E.PEND);
+assert.equal(E.normalizarFinal({status:E.PP,prog:''}).componentes.Matemática.situacao,E.PEND);

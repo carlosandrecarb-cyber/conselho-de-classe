@@ -28,7 +28,7 @@ function v2ContextoIntegrado_(ss,a,d){
   // Nesta primeira integração não expõe os rascunhos nem dados privados a docentes.
   if(a.perfil!=='ESPECIALISTA')throw new Error('ACESSO_NEGADO');
   const out={ano:Number(ano),turmas:a.turmas,estudantes:{},avaliacoes:{},revisoes:{},controles:{},
-    modulos:['DATASHOW'],resultadoFinalDisponivel:false};
+    modulos:['DATASHOW'],resultadoFinalDisponivel:false,fonteMatriculas:v2LayoutMatriculas_(),somenteLeitura:v2LayoutMatriculas_()==='HISTORICO_DATASHOW',periodosQualitativos:{}};
   out.estudantes=v2MatriculasIntegradas_(ss,ano,a.turmas);
   out.turmas=Object.keys(out.estudantes).sort();
   const professores=new Set(out.turmas);
@@ -42,7 +42,7 @@ function v2ContextoIntegrado_(ss,a,d){
     const k=t+'|'+nome+'|'+tri;if(Object.prototype.hasOwnProperty.call(out.revisoes,k))throw Error('REGISTRO_DUPLICADO');
     const rev=Number(r[9]);if(!Number.isInteger(rev)||rev<1)throw Error('REGISTRO_INVALIDO');
     const reg=JSON.parse(r[4]);if(!reg||typeof reg!=='object'||Array.isArray(reg))throw Error('REGISTRO_INVALIDO');
-    out.revisoes[k]=rev;
+    out.revisoes[k]=rev;out.periodosQualitativos[tri]=(out.periodosQualitativos[tri]||0)+1;
     const alunos=out.avaliacoes[t]||(out.avaliacoes[t]={});
     const trimestres=alunos[nome]||(alunos[nome]={});trimestres[tri]=reg;
   }
@@ -58,6 +58,7 @@ function v2RegistroIntegrado_(d){
 }
 function v2SalvarDatashowLoteIntegrado_(ss,a,d){
   const ano=v2HomologacaoAno_(d);if(a.perfil!=='ESPECIALISTA')throw Error('ACESSO_NEGADO');
+  if(v2LayoutMatriculas_()==='HISTORICO_DATASHOW')throw Error('HISTORICO_SOMENTE_LEITURA');
   const ops=d.operacoes;if(!Array.isArray(ops)||!ops.length||ops.length>10)throw Error('REGISTRO_INVALIDO');
   const confirmados=[],revisoes={},falhas=[];
   const ids=new Set();

@@ -82,16 +82,16 @@
     return pend===0?AP:pend<=3?PP:REP
   }
   function normalizarFinal(d={},pontos={}){
-    const comp={};const prog=new Set(String(d.prog||'').split(',').map(x=>SIGLAS[x.trim()]||x.trim()).filter(Boolean));
+    const comp={};
     const manual=d.decisaoFinal===REP&&d.justificativaFinal?REP:'';
     for(const c of COMPONENTES){
       const original=d.componentes?.[c]||{};const n=nota(original.nota??pontos[c]);
       let s=original.situacao;
       if(SEM_PENDENCIA.has(c))s=AP;
       else if(!s){
-        if(prog.has(c))s=d.status===REP?'REPROVADO(A)':'PROGRESSÃO PARCIAL';
-        else if(d.status===AP&&!prog.size||[PP,REP].includes(d.status)&&prog.size)s=AP;
-        else if(n!==null)s=n>=60?AP:'PROGRESSÃO PARCIAL';
+        // A situação geral antiga não prova situação individual de cada disciplina.
+        // Usar somente nota ou decisão explícita do componente.
+        if(n!==null)s=n>=60?AP:'PROGRESSÃO PARCIAL';
         else s=PEND
       }
       comp[c]={...original,nota:n,situacao:s}
@@ -126,9 +126,11 @@
   const getRev=(year,chave)=>getJSON(S,prefix(year)+'mestra_revisoes',{})[chave]||0;
   const setRev=(year,chave,rev,escopo=scope())=>{const k=VERSION+':'+escopo+':'+year+':mestra_revisoes',m=getJSON(S,k,{});m[chave]=rev;S.setItem(k,JSON.stringify(m))};
   const bloqueado=(turma,tri)=>ler('mestra_controles',{})[turma+'|'+tri]==='FINALIZADO';
+  const somenteLeitura=()=>modo()==='oficial'&&ler('mestra_somente_leitura',true)!==false;
   function enqueue(funcao,dados,identity,year=ano()){
     if(modo()!=='oficial'){notify();return {local:true,pendente:false}}
     if(funcao!=='salvarAvaliacao'||sessao()?.perfil!=='supervisor')return {erro:'Esta etapa ainda não está habilitada no banco protegido'};
+    if(somenteLeitura())return {erro:'Consulta histórica: alterações não habilitadas'};
     if(bloqueado(dados.turma,dados.trimestre))return {erro:'O Conselho já está finalizado; edição proibida'};
     const all=pending(),k=year+'|'+funcao+'|'+identity;
     const chave=dados.turma+'|'+norm(dados.estudante)+'|'+dados.trimestre;
@@ -196,6 +198,7 @@
     if(countPending())return false; // never replace draft with older server data
     if(!data||data.erro||data.ano&&Number(data.ano)!==ano())return false;
     if(Array.isArray(data.turmas))gravar('mestra_turmas',data.turmas);
+    gravar('mestra_somente_leitura',data.somenteLeitura!==false);gravar('mestra_fonte_matriculas',data.fonteMatriculas||'');gravar('mestra_periodos_qualitativos',data.periodosQualitativos||{});
     if(data.revisoes)gravar('mestra_revisoes',data.revisoes);if(data.controles)gravar('mestra_controles',data.controles);
     if(Array.isArray(data.lotacao))gravar('mestra_lotacao_tabela',data.lotacao);
     for(const [field,pre] of [['estudantes','mestra_estudantes_'],['resultadosTrimestrais','mestra_resultados_'],['resultadosFinais','mestra_resultados_final_'],['pontos','mestra_pontos_'],['matrizesProfessor','mestra_prof_']])
@@ -206,5 +209,5 @@
   }
   async function sync(){if(modo()==='demo'){seedDemo();return {demo:true}}const sent=await flush();if(sent?.erro||countPending())return {erro:'Há alterações ainda não confirmadas. Elas permanecem guardadas neste navegador.'};const antes=scope(),data=await request('carregarTudo',null);if(data.erro)return data;if(scope()!==antes||!applyData(data))return {erro:'Consulta não aplicada para preservar a sessão e as alterações locais.'};return data}
   if(root.addEventListener){root.addEventListener('online',()=>flush());root.addEventListener('focus',()=>{if(modo()==='oficial'&&countPending())flush()})}
-  root.EEMA={VERSION,TRIM,COMPONENTES,SIGLAS,SEM_PENDENCIA,ESCOLA,FAMILIA,CRITERIOS,AP,PP,REP,PEND,norm,limpa,esc,ano,setAno,sessao,endpoint,modo,key,getRaw,setRaw,ler,gravar,keys,turmas,nivel,familia,orientacoes,normalizarReg,dadosReg,fromServer,nota,normalizarFinal,deliberar,enqueue,flush,countPending,request,loginGoogle,bloqueado,logout,usarDemo,seedDemo,applyData,sync};
+  root.EEMA={VERSION,TRIM,COMPONENTES,SIGLAS,SEM_PENDENCIA,ESCOLA,FAMILIA,CRITERIOS,AP,PP,REP,PEND,norm,limpa,esc,ano,setAno,sessao,endpoint,modo,key,getRaw,setRaw,ler,gravar,keys,turmas,nivel,familia,orientacoes,normalizarReg,dadosReg,fromServer,nota,normalizarFinal,deliberar,enqueue,flush,countPending,request,loginGoogle,bloqueado,somenteLeitura,logout,usarDemo,seedDemo,applyData,sync};
 })(globalThis);

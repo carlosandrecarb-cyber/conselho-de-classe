@@ -656,7 +656,7 @@
     }
     function statusSincronizacao(){
       const label=document.getElementById('sidebarSyncLabel');
-      if(label)label.innerText=EEMA.modo()==='demo'?'Demonstração • sem dados reais':EEMA.countPending()?EEMA.countPending()+' alterações pendentes':'Sessão oficial • fila vazia';
+      if(label)label.innerText=EEMA.modo()==='demo'?'Demonstração • sem dados reais':EEMA.countPending()?EEMA.countPending()+' alterações pendentes':EEMA.somenteLeitura()?'Consulta histórica • somente leitura':'Homologação • fila vazia';
     }
     window.addEventListener('eema-sync',statusSincronizacao);
     async function sincronizarPlanilhaOficial(btn) {
@@ -1461,6 +1461,7 @@
       const filtrados = alunos.filter(a => !busca || normNome(a.nome).toLowerCase().includes(busca));
 
       return `
+        ${EEMA.somenteLeitura()?'<div class="rounded-xl border border-amber-200 bg-amber-50 text-amber-900 p-3 text-xs font-semibold">Consulta histórica. Os registros mantêm o trimestre de origem; nenhuma matrícula atual ou situação final foi presumida.</div>':''}
       <div class="space-y-5 fade-enter">
         ${state.perfil === 'professor' ? `
           <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/40 text-xs font-extrabold text-amber-900 dark:text-amber-200 flex items-center gap-2.5">
@@ -1576,7 +1577,7 @@
       const lista = lerJSON('mestra_estudantes_' + state.dsTurma, []);
       const dadosA = lista.find(a => normNome(a.nome) === nome) || {};
       const reg = garantirRegDS(nome);
-      const isProf = state.perfil === 'professor' || (EEMA.modo()==='oficial'&&EEMA.bloqueado(state.dsTurma,state.dsTrimestre));
+      const isProf = state.perfil === 'professor' || (EEMA.modo()==='oficial'&&(EEMA.somenteLeitura()||EEMA.bloqueado(state.dsTurma,state.dsTrimestre)));
       const m = String(Math.floor(state.dsTimerSec / 60)).padStart(2, '0');
       const s = String(state.dsTimerSec % 60).padStart(2, '0');
 
@@ -1705,7 +1706,7 @@
     }
 
     function atualizarRegDS(mutator) {
-      if(EEMA.modo()==='oficial'&&EEMA.bloqueado(state.dsTurma,state.dsTrimestre)){mostrarToast('Conselho finalizado. Somente leitura.','warning');return}
+      if(EEMA.modo()==='oficial'&&(EEMA.somenteLeitura()||EEMA.bloqueado(state.dsTurma,state.dsTrimestre))){mostrarToast('Consulta somente para leitura: cadastro em conferência ou Conselho finalizado.','warning');return}
       const chave = `${state.dsTurma}_${state.dsAlunoNome}_${state.dsTrimestre}`;
       const db = lerJSON('mestra_banco_registros', {});
       const reg = db[chave] || garantirRegDS(state.dsAlunoNome);
@@ -1800,7 +1801,7 @@
     }
 
     async function salvarAvancarDS(){
-      if(EEMA.modo()==='oficial'&&EEMA.bloqueado(state.dsTurma,state.dsTrimestre)){navegarAlunoDS(1);return}
+      if(EEMA.modo()==='oficial'&&(EEMA.somenteLeitura()||EEMA.bloqueado(state.dsTurma,state.dsTrimestre))){navegarAlunoDS(1);return}
       // Não criar avaliação artificial só por abrir o aluno.
       const reg=garantirRegDS(state.dsAlunoNome);
       if(!Object.keys(reg.criterios||{}).length){mostrarToast('Nenhum critério selecionado. O estudante continua pendente.','warning');navegarAlunoDS(1);return}
