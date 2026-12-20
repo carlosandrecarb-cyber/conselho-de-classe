@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test": "node tests/core.test.js && node --test tests/gateway.test.js tests/v2-compat.test.js tests/resultados-legados.test.js"
+    "test": "node tests/core.test.js && node --test tests/gateway.test.js tests/v2-compat.test.js tests/resultados-legados.test.js tests/configuracao-unica.test.js",
+    "gerar:servidor": "node scripts/gerar-servidor-preview.cjs"
   },
   "engines": {
     "node": "22.x"

@@ -18,3 +18,8 @@ console.log('PASS: três resultados; não conferido; decisão; ações; orienta�
 assert.equal(E.normalizarFinal({status:E.AP}).status,E.PEND);
 assert.equal(E.normalizarFinal({status:E.PP,prog:'MAT'}).status,E.PEND);
 assert.equal(E.normalizarFinal({status:E.PP,prog:''}).componentes.Matemática.situacao,E.PEND);
+// Consultas de histórico autenticadas não deixam dados pessoais persistentes.
+sessionStorage.setItem('eema-v3:endpoint','/api/conselho');
+sessionStorage.setItem('eema-v3:sessao',JSON.stringify({token:'ficticio',email:'teste@example.invalid'}));
+E.applyData({ano:2026,turmas:['6R1'],somenteLeitura:true,estudantes:{'6R1':[{nome:'FIC-HISTORICO'}]}});
+const chave=E.key('mestra_estudantes_6R1');assert.equal(localStorage.getItem(chave),null);assert.ok(sessionStorage.getItem(chave));E.logout();assert.equal(sessionStorage.getItem(chave),null);

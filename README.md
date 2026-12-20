@@ -2,6 +2,9 @@
 
 **Não mesclar nem publicar em produção. Nenhuma alteração no banco oficial foi realizada.**
 
+## Instalação simplificada
+Para evitar que o responsável execute vários diagnósticos e edite funções isoladas, ver [INICIO_SIMPLES.md](INICIO_SIMPLES.md). O arquivo único gerado, `apps-script/EEMA_Configuracao_Unica.gs`, prepara somente a consulta histórica protegida em projeto separado vinculado à cópia. Nenhuma rota de escrita é oferecida. As instruções técnicas abaixo são para desenvolvimento posterior, não uma sequência de tarefas a executar agora.
+
 ## Situação
 A estrutura V2 protegida do Apps Script fornecida pelo responsável permanece a referência. Ela já possui autorização por e-mail e turma, revisão de cada avaliação, bloqueio do conselho finalizado e auditoria. O protótipo anterior de autenticação por senha e banco paralelo foi descartado.
 
@@ -27,7 +30,7 @@ A estrutura V2 protegida do Apps Script fornecida pelo responsável permanece a 
 
 O diagnóstico resumido de 18:47 confirmou os períodos acima. A referência qualitativa não deve ser renomeada para 3º trimestre. Oferecer escolha manual do 2º trimestre (disponível) ou outro trimestre somente quando realmente houver registro.
 
-Próxima conferência específica: apps-script/Diagnostico_Reconciliacao_EEMA.gs, função diagnosticoReconciliacaoEEMA. Compara somente contagens das chaves de turma+nome nas colunas B/C de BASE_ESTUDANTES e ESTUDANTES com V2_DATASHOW 2026/2T, números de chamada, quantidade por turma e associações dos três legados. Não mostra nomes ou notas. Verificar etapa das 27 linhas de PONTOS_DED e confirmar se os dados são reais de 2026 e qual cadastro é ativo.
+Conferência específica disponível ao desenvolvimento (não exigir repetição manual do responsável): apps-script/Diagnostico_Reconciliacao_EEMA.gs, função diagnosticoReconciliacaoEEMA. Compara somente contagens das chaves de turma+nome nas colunas B/C de BASE_ESTUDANTES e ESTUDANTES com V2_DATASHOW 2026/2T, números de chamada, quantidade por turma e associações dos três legados. Não mostra nomes ou notas. Verificar etapa das 27 linhas de PONTOS_DED e confirmar se os dados são reais de 2026 e qual cadastro é ativo.
 
 ## Modos de matrícula na cópia de homologação
 - HISTORICO_DATASHOW: usa participantes registrados no próprio histórico de 2026; somente leitura, sem assumir matrícula ativa e sem escrita. A interface sinaliza consulta histórica. As abas de resultados e impressão oficial ainda ficam bloqueadas.
@@ -45,12 +48,13 @@ apps-script/EEMA_V2_Plano_Resultados.gs é somente leitura: exige ano legado exp
 1. Backup da planilha e do script; conferir a base, as abas V2 e as divergências.
 2. Em cópia separada, revisar apps-script/EEMA_V2_Compatibilidade.gs conjuntamente com EEMA_V2_Matriculas.gs. Adicionar às rotas protegidas V2 conforme comentários. Manter a autenticação V2, não substituir a tabela V2_DATASHOW, nem instalar o rascunho V3. Configurar V2_ANO_BASE, V2_HOMOLOGACAO, V2_PLANILHA_ID (da cópia) e chave de gateway própria da cópia. Confirmar os campos JSON, os cabeçalhos e as revisões. A rota direta legada carregarDatashowV2 foi bloqueada no gateway até corrigir a interpretação do cadastro. O adaptador de escrita usa a estrutura V2 existente e exige lock/autorização do doPost.
 3. Criar cliente OAuth Web do Google para o endereço estável de preview na Vercel; restringir origem e validar o e-mail via V2_ACESSOS. Configuração de preview: GOOGLE_CLIENT_ID (identificador público), EEMA_APPS_SCRIPT_URL (URL de teste), V2_GATEWAY_SECRET (segredo compartilhado, nunca disponibilizado no navegador), EEMA_HOMOLOGACAO=1. O gateway rejeita produção e qualquer função não permitida. Não configurar essas variáveis com a planilha oficial.
-4. Testar com **dados fictícios**, dois navegadores, sessões expiradas, falta de conexão, conflito de revisão, fechamento de conselho, reenvio e dados completos. Conferir escaping e armazenamento de dados locais antes de utilizar registros pessoais. O token Google de curta duração fica na sessão do navegador neste protótipo; não utilizar em computador compartilhado. O novo gateway é rascunho e ainda precisa do teste OAuth real.
+4. Testar com **dados fictícios**, dois navegadores, sessões expiradas, falta de conexão, conflito de revisão, fechamento de conselho, reenvio e dados completos. Conferir escaping e armazenamento de dados locais antes de utilizar registros pessoais. O token Google de curta duração e os dados de consulta ficam na sessão do navegador neste protótipo, com limpeza na saída. A fila legada de rascunhos locais precisa revisão antes de habilitar escrita real; não utilizar em computador compartilhado. O novo gateway é rascunho e ainda precisa do teste OAuth real.
 5. Mapear V2_RESULTADOS e outras abas com os cabeçalhos do diagnóstico, migrar apenas quando a estrutura for confirmada, verificar contagens e amostras, validar documentos e regras de situação (incluindo limites da matriz) pela escola. Não criar uma segunda fonte de resultados.
 6. Definir permissões docentes e acesso a deliberações publicadas com a equipe. A participação docente real ainda não está habilitada nesta integração.
 7. Só após aprovação, concluir a migração e configurar implantação de produção com proteção equivalente, sem liberar os códigos antigos.
 
 ## Testes
-npm test — regras, gateway e compatibilidade V2 em dados fictícios e dependências simuladas.
+npm run gerar:servidor — recompõe o arquivo único de consulta histórica.
+npm test — regras, gateway, compatibilidade V2 e configuração única (18 testes Node, além das verificações do núcleo, com dados fictícios e dependências simuladas).
 node --check api/conselho.js — sintaxe do gateway (a biblioteca Google será instalada na build Vercel; não executada localmente).
 tests/smoke.py — teste visual/PDF pendente, depende de Chromium/Playwright e de servidor local.

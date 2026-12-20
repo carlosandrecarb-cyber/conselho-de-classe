@@ -33,11 +33,13 @@
   const scope=()=>modo()==='oficial'?encodeURIComponent(endpoint()+'|'+sessao().email):'demo';
   const prefix=(year=ano())=>VERSION+':'+scope()+':'+year+':';
   const key=k=>prefix()+k;
-  const getRaw=k=>S.getItem(key(k));
-  const setRaw=(k,v)=>S.setItem(key(k),v);
+  // Dados pessoais de consulta ficam na sessão, não no armazenamento permanente.
+  const dadosStore=()=>modo()==='oficial'?SS:S;
+  const getRaw=k=>dadosStore().getItem(key(k));
+  const setRaw=(k,v)=>dadosStore().setItem(key(k),v);
   const ler=(k,def)=>{try{return JSON.parse(getRaw(k))??def}catch{return def}};
   const gravar=(k,v)=>setRaw(k,JSON.stringify(v));
-  const keys=()=>Object.keys(S).filter(k=>k.startsWith(prefix())).map(k=>k.slice(prefix().length));
+  const keys=()=>Object.keys(dadosStore()).filter(k=>k.startsWith(prefix())).map(k=>k.slice(prefix().length));
   const turmas=()=>{const t=ler('mestra_turmas',[]);return Array.isArray(t)?t:[]};
   function nivel(id,valor){const c=CRITERIOS.find(x=>x[0]===id);if(!c||!valor)return -1;
     const v=limpa(valor);const i=c.slice(2).findIndex(x=>norm(x)===norm(v));
@@ -123,8 +125,8 @@
   const countPending=()=>Object.keys(pending()).length;
   let timer, inflight;
   function notify(){root.dispatchEvent?.(new CustomEvent('eema-sync',{detail:{pendentes:countPending(),modo:modo()}}))}
-  const getRev=(year,chave)=>getJSON(S,prefix(year)+'mestra_revisoes',{})[chave]||0;
-  const setRev=(year,chave,rev,escopo=scope())=>{const k=VERSION+':'+escopo+':'+year+':mestra_revisoes',m=getJSON(S,k,{});m[chave]=rev;S.setItem(k,JSON.stringify(m))};
+  const getRev=(year,chave)=>getJSON(dadosStore(),prefix(year)+'mestra_revisoes',{})[chave]||0;
+  const setRev=(year,chave,rev,escopo=scope())=>{const k=VERSION+':'+escopo+':'+year+':mestra_revisoes',store=escopo==='demo'?S:SS,m=getJSON(store,k,{});m[chave]=rev;store.setItem(k,JSON.stringify(m))};
   const bloqueado=(turma,tri)=>ler('mestra_controles',{})[turma+'|'+tri]==='FINALIZADO';
   const somenteLeitura=()=>modo()==='oficial'&&ler('mestra_somente_leitura',true)!==false;
   function enqueue(funcao,dados,identity,year=ano()){
@@ -178,7 +180,7 @@
     const u={token,email:r.email,nome:r.nome,perfil:'supervisor',turmas:r.turmas||[],componentes:[]};
     SS.setItem(VERSION+':endpoint','/api/conselho');SS.setItem(VERSION+':sessao',JSON.stringify(u));notify();return {...r,perfil:u.perfil}
   }
-  function logout(){SS.removeItem(VERSION+':sessao');SS.removeItem(VERSION+':endpoint');notify()}
+  function logout(){const p=VERSION+':'+scope()+':';if(modo()==='oficial')Object.keys(SS).filter(k=>k.startsWith(p)).forEach(k=>SS.removeItem(k));SS.removeItem(VERSION+':sessao');SS.removeItem(VERSION+':endpoint');notify()}
   function usarDemo(){logout();seedDemo()}
   function seedDemo(){
     if(modo()!=='demo'||ler('demo_inicializado',false))return;
