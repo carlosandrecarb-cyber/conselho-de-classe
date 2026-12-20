@@ -209,6 +209,27 @@ var EEMAResultados=(function(){
   }
   return r;
  }
+ function cruzamento(e,m){
+  const esperados=e==='FINAL'?['Total final']:['1º Trimestre','2º Trimestre','3º Trimestre'].slice(0,ET.indexOf(e)+1);
+  if(!['FINAL','1º Trimestre','2º Trimestre','3º Trimestre'].includes(e)||!Array.isArray(m.periodos)||m.periodos.length!==esperados.length)throw Error('REGISTRO_INVALIDO');
+  if(m.ambiguo===true)return {nota:null,alerta:'Identidade não confirmada: estudante homônimo ou cadastro duplicado.',referencias:[],conflito:false,pendente:true};
+  let total=0;const faltas=[],conflitos=[],referencias=[];
+  for(let j=0;j<esperados.length;j++){
+   const p=m.periodos[j];if(!p||p.rotulo!==esperados[j]||!Array.isArray(p.origens)||p.origens.length>8)throw Error('REGISTRO_INVALIDO');
+   const valores=new Set();
+   for(const o of p.origens){
+    if(!o||!['A','B'].includes(o.arquivo)||typeof o.aba!=='string'||!o.aba.trim()||o.aba.length>100||!Number.isInteger(o.linha)||o.linha<7||!Number.isInteger(o.coluna)||o.coluna<1)throw Error('REGISTRO_INVALIDO');
+    const v=nota(o.nota);valores.add(v);referencias.push({periodo:p.rotulo,arquivo:o.arquivo,aba:o.aba,linha:o.linha,coluna:o.coluna,nota:v});
+   }
+   if(p.excesso===true||valores.size>1)conflitos.push(p.rotulo);
+   else if(!valores.size)faltas.push(p.rotulo);
+   else total+=[...valores][0];
+  }
+  if(m.cruzado===true&&m.vinculoConferido!==true)throw Error('VINCULO_NAO_CONFERIDO');
+  const alerta=[faltas.length?'Nota não localizada: '+faltas.join(', '):'',conflitos.length?'Valores divergentes: '+conflitos.join(', '):''].filter(Boolean).join(' | ');
+  if(!alerta&&total>100)return {nota:null,alerta:'Soma de notas superior a 100; conferir períodos.',referencias,conflito:true,pendente:true};
+  return {nota:alerta?null:total,alerta,referencias,conflito:conflitos.length>0,pendente:!!alerta};
+ }
  function aplicar(base,e,mudancas){
   if(!ET.includes(e)||!Array.isArray(mudancas)||!mudancas.length||mudancas.length>120)throw Error('REGISTRO_INVALIDO');
   const r=clone(base);r.componentes=r.componentes||{};
@@ -225,9 +246,16 @@ var EEMAResultados=(function(){
     }else throw Error('DECISAO_INVALIDA');continue;
    }
    const c=m.componente;if(!C.includes(c))throw Error('COMPONENTE_INVALIDO');
-   if(e==='FINAL'&&especiais.has(c)&&m.tipo!=='importar')throw Error('DECISAO_INVALIDA');
+   if(e==='FINAL'&&especiais.has(c)&&!['importar','importar_cruzado'].includes(m.tipo))throw Error('DECISAO_INVALIDA');
    const i=r.componentes[c]||(r.componentes[c]={});
-   if(m.tipo==='importar'){
+   if(m.tipo==='importar_cruzado'){
+    const x=cruzamento(e,m);
+    i.origem='IMPORTACAO_DED_CRUZADA';i.referenciasFonte=x.referencias;
+    i.cruzado=m.cruzado===true;i.vinculoConferido=m.vinculoConferido===true; i.alertaFonte=x.alerta;delete i.divergencia;
+    if(x.pendente){i.divergenciaPendente=true;if(!i.decisaoConselho&&i.notaOriginal==null)i.situacaoOriginal=PEND;continue}
+    if(i.decisaoConselho&&i.notaOriginal!==x.nota){i.divergencia='Nova fonte '+x.nota+'; deliberação preservada';i.divergenciaPendente=true;continue}
+    i.notaOriginal=x.nota;i.situacaoOriginal=sitNota(x.nota,e);i.divergenciaPendente=false;delete i.divergencia;
+   }else if(m.tipo==='importar'){
     const a=m.a===null?null:nota(m.a),b=m.duas?(m.b===null?null:nota(m.b)):null;
     if(a===null&&b===null)continue;
     i.origem='IMPORTACAO_DED';
@@ -247,7 +275,7 @@ var EEMAResultados=(function(){
   }
   return visao(r,e)
  }
- return {C,ET,AP,PP,RP,PEND,PC,AC,visao,aplicar};
+ return {C,ET,AP,PP,RP,PEND,PC,AC,visao,aplicar,cruzamento};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=EEMAResultados;
 
@@ -331,13 +359,15 @@ function v2SalvarResultadosLote_(ss,a,d){
     confirmados.push(id);revisoes[id]={chave,revisao:exist.rev};continue
    }
    if(!Number.isInteger(op.revisao)||op.revisao!==rev)throw Error('CONFLITO_REVISAO');
+   if(!Array.isArray(x.mudancas))throw Error('REGISTRO_INVALIDO');
+   for(const m of x.mudancas){if(m?.tipo==='importar_cruzado'&&Array.isArray(m.periodos)&&m.periodos.some(p=>Array.isArray(p?.origens)&&p.origens.some(o=>v2Norm_(o?.aba)!==t))&&(m.cruzado!==true||m.vinculoConferido!==true))throw Error('VINCULO_NAO_CONFERIDO')}
    const r=EEMAResultados.aplicar(ant?.r||{},e,x.mudancas),novo=rev+1,json=JSON.stringify({registro:r,mudancas:x.mudancas});
    if(json.length>40000)throw Error('REGISTRO_INVALIDO');
-   for(const c of EEMAResultados.C){const i=r.componentes[c];rows.push([ano,t,aluno[0].id,c,e,i.situacao,i.situacao===EEMAResultados.PEND?'NAO':'SIM',novo,agora,a.email,i.notaOriginal??'',i.notaConselho??'',i.situacaoOriginal||'',i.decisaoConselho||'',r.justificativaFinal?"'"+r.justificativaFinal:'',i.origem||'CONSELHO','',id,c===EEMAResultados.C[0]?json:''])}
+   for(const c of EEMAResultados.C){const i=r.componentes[c];rows.push([ano,t,aluno[0].id,c,e,i.situacao,i.situacao===EEMAResultados.PEND?'NAO':'SIM',novo,agora,a.email,i.notaOriginal??'',i.notaConselho??'',i.situacaoOriginal||'',i.decisaoConselho||'',r.justificativaFinal?"'"+r.justificativaFinal:'',i.origem||'CONSELHO',i.referenciasFonte?JSON.stringify(i.referenciasFonte):'',id,c===EEMAResultados.C[0]?json:''])}
    audits.push([agora,a.email,'SALVAR_RESULTADO_INICIADO','RESULTADO',k,novo,id,ant?JSON.stringify(ant.r):'',JSON.stringify(r)]);
    fim.push([agora,a.email,'SALVAR_RESULTADO_CONCLUIDO','RESULTADO',k,novo,id,'','']);
    idx.map.set(k,{rev:novo,r});idx.ops.set(id,{k,rev:novo,r,autor:a.email,mudancas:x.mudancas});confirmados.push(id);revisoes[id]={chave,revisao:novo};
-  }catch(err){falhas.push({id,codigo:['CONFLITO_REVISAO','REGISTRO_INVALIDO','NOTA_INVALIDA','DECISAO_INVALIDA','COMPONENTE_INVALIDO','PERIODO_INVALIDO','CONSELHO_FINALIZADO','ESTUDANTE_INVALIDO'].includes(err.message)?err.message:'ERRO_SERVIDOR'})}
+  }catch(err){falhas.push({id,codigo:['CONFLITO_REVISAO','REGISTRO_INVALIDO','NOTA_INVALIDA','DECISAO_INVALIDA','COMPONENTE_INVALIDO','VINCULO_NAO_CONFERIDO','PERIODO_INVALIDO','CONSELHO_FINALIZADO','ESTUDANTE_INVALIDO'].includes(err.message)?err.message:'ERRO_SERVIDOR'})}
  }
  const append=(sh,rs)=>{if(rs.length){const start=sh.getLastRow()+1,need=start+rs.length-1-sh.getMaxRows();if(need>0)sh.insertRowsAfter(sh.getMaxRows(),need);sh.getRange(start,1,rs.length,rs[0].length).setValues(rs)}};
  append(audit,audits);append(idx.sh,rows);SpreadsheetApp.flush();append(audit,fim);SpreadsheetApp.flush();

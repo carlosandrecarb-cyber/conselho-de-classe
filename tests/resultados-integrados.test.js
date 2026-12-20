@@ -48,3 +48,16 @@ test('não grava em modo histórico, docente ou estudante sem matrícula',()=>{
  assert.throws(()=>t.ctx.v2SalvarResultadosLote_(t.ss,{...t.a,perfil:'PROFESSOR'},{ano:2026,operacoes:[o]}),/ACESSO_NEGADO/);
  o.dados.estudante='FICTICIO DESCONHECIDO';assert.equal(t.salvar(o).falhas[0].codigo,'ESTUDANTE_INVALIDO');assert.equal(t.rows.V2_RESULTADOS.length,1);
 });
+test('servidor exige conferência de origem em outra turma e persiste a referência',()=>{
+ const t=ambiente(),mudanca={tipo:'importar_cruzado',componente:'Matemática',periodos:[{rotulo:'Total final',origens:[{arquivo:'A',aba:'6R2',linha:7,coluna:6,nota:70}],excesso:false}],cruzado:true,vinculoConferido:false};
+ assert.equal(t.salvar(t.op('nao-conferido',0,[mudanca])).falhas[0].codigo,'VINCULO_NAO_CONFERIDO');
+ assert.equal(t.salvar(t.op('tentativa-ocultar',0,[{...mudanca,cruzado:false,vinculoConferido:true}])).falhas[0].codigo,'VINCULO_NAO_CONFERIDO');
+ const a=t.salvar(t.op('conferido',0,[{...mudanca,vinculoConferido:true}]));assert.equal(a.confirmados[0],'conferido');
+ const x=t.carregar().resultadosFinais['6R1']['FICTICIO A'].componentes.Matemática;assert.equal(x.nota,70);assert.equal(x.referenciasFonte[0].aba,'6R2');assert.equal(x.cruzado,true);
+ const row=t.rows.V2_RESULTADOS.find(r=>r[3]==='Matemática');assert.equal(JSON.parse(row[16])[0].aba,'6R2');
+});
+test('alerta de nota ausente é salvo e recuperado sem criar nota zero',()=>{
+ const t=ambiente(),m={tipo:'importar_cruzado',componente:'Matemática',periodos:[{rotulo:'Total final',origens:[],excesso:false}],cruzado:false};
+ assert.equal(t.salvar(t.op('sem-nota',0,[m])).confirmados[0],'sem-nota');
+ const x=t.carregar().resultadosFinais['6R1']['FICTICIO A'].componentes.Matemática;assert.equal(x.nota,null);assert.equal(x.situacao,R.PEND);assert.match(x.alertaFonte,/Total final/);
+});

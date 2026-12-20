@@ -1,6 +1,6 @@
 # Conselho de Classe EEMA — integração em homologação
 
-**Atualização: matriz de resultados integrada em código.** `EEMA_Instalacao_Integrada.gs` é o arquivo único para a cópia isolada; `prepararSistemaIntegradoEEMA` prepara a consulta histórica e a escrita de resultados na cópia. Nenhum dado real é enviado automaticamente. A aba V2_RESULTADOS recebe revisões completas por estudante, etapa e componente, com auditoria e notas originais e deliberações separadas. As telas de matriz, bilhetes, espelho, ata gerada e consolidado consultam os resultados. A edição qualitativa histórica, observações complementares da ata e participação docente continuam bloqueadas. Ver INICIO_SIMPLES.md. Os dados oficiais continuam intocados e a autenticação e importação de arquivos reais ainda não foram validadas.
+**Atualização: matriz de resultados integrada em código.** `EEMA_Instalacao_Integrada.gs` é o arquivo único para a cópia isolada; `prepararSistemaIntegradoEEMA` prepara a consulta histórica e a escrita de resultados na cópia. Nenhum dado real é enviado automaticamente. A aba V2_RESULTADOS recebe revisões completas por estudante, etapa e componente, com auditoria e notas originais e deliberações separadas. As telas de matriz, bilhetes, espelho, ata gerada e consolidado consultam os resultados. Importação cruzada DED em todas as abas de até duas planilhas, com conferência coletiva dos vínculos de outra turma, alerta individual da nota ausente, conflitos por componente/período, proteção contra homônimos e referência de origem salva (arquivo, aba, linha e coluna). A edição qualitativa histórica, observações complementares da ata e participação docente continuam bloqueadas. Ver INICIO_SIMPLES.md. Os dados oficiais continuam intocados e a autenticação e importação de arquivos reais ainda não foram validadas.
 
 
 **Não mesclar nem publicar em produção. Nenhuma alteração no banco oficial foi realizada.**
@@ -58,7 +58,7 @@ apps-script/EEMA_V2_Plano_Resultados.gs é somente leitura: exige ano legado exp
 
 ## Testes
 npm run gerar:servidor — recompõe o arquivo único de consulta histórica.
-npm test — regras, gateway, compatibilidade V2 e configuração única (25 testes Node, além das verificações do núcleo, com dados fictícios e dependências simuladas).
+npm test — regras, gateway, compatibilidade V2 e configuração única (34 testes Node, além das verificações do núcleo, com dados fictícios e dependências simuladas).
 node --check api/conselho.js — sintaxe do gateway (a biblioteca Google será instalada na build Vercel; não executada localmente).
 npm run gerar:integrado — recompõe o servidor único integrado.
 

@@ -78,13 +78,15 @@ function v2SalvarResultadosLote_(ss,a,d){
     confirmados.push(id);revisoes[id]={chave,revisao:exist.rev};continue
    }
    if(!Number.isInteger(op.revisao)||op.revisao!==rev)throw Error('CONFLITO_REVISAO');
+   if(!Array.isArray(x.mudancas))throw Error('REGISTRO_INVALIDO');
+   for(const m of x.mudancas){if(m?.tipo==='importar_cruzado'&&Array.isArray(m.periodos)&&m.periodos.some(p=>Array.isArray(p?.origens)&&p.origens.some(o=>v2Norm_(o?.aba)!==t))&&(m.cruzado!==true||m.vinculoConferido!==true))throw Error('VINCULO_NAO_CONFERIDO')}
    const r=EEMAResultados.aplicar(ant?.r||{},e,x.mudancas),novo=rev+1,json=JSON.stringify({registro:r,mudancas:x.mudancas});
    if(json.length>40000)throw Error('REGISTRO_INVALIDO');
-   for(const c of EEMAResultados.C){const i=r.componentes[c];rows.push([ano,t,aluno[0].id,c,e,i.situacao,i.situacao===EEMAResultados.PEND?'NAO':'SIM',novo,agora,a.email,i.notaOriginal??'',i.notaConselho??'',i.situacaoOriginal||'',i.decisaoConselho||'',r.justificativaFinal?"'"+r.justificativaFinal:'',i.origem||'CONSELHO','',id,c===EEMAResultados.C[0]?json:''])}
+   for(const c of EEMAResultados.C){const i=r.componentes[c];rows.push([ano,t,aluno[0].id,c,e,i.situacao,i.situacao===EEMAResultados.PEND?'NAO':'SIM',novo,agora,a.email,i.notaOriginal??'',i.notaConselho??'',i.situacaoOriginal||'',i.decisaoConselho||'',r.justificativaFinal?"'"+r.justificativaFinal:'',i.origem||'CONSELHO',i.referenciasFonte?JSON.stringify(i.referenciasFonte):'',id,c===EEMAResultados.C[0]?json:''])}
    audits.push([agora,a.email,'SALVAR_RESULTADO_INICIADO','RESULTADO',k,novo,id,ant?JSON.stringify(ant.r):'',JSON.stringify(r)]);
    fim.push([agora,a.email,'SALVAR_RESULTADO_CONCLUIDO','RESULTADO',k,novo,id,'','']);
    idx.map.set(k,{rev:novo,r});idx.ops.set(id,{k,rev:novo,r,autor:a.email,mudancas:x.mudancas});confirmados.push(id);revisoes[id]={chave,revisao:novo};
-  }catch(err){falhas.push({id,codigo:['CONFLITO_REVISAO','REGISTRO_INVALIDO','NOTA_INVALIDA','DECISAO_INVALIDA','COMPONENTE_INVALIDO','PERIODO_INVALIDO','CONSELHO_FINALIZADO','ESTUDANTE_INVALIDO'].includes(err.message)?err.message:'ERRO_SERVIDOR'})}
+  }catch(err){falhas.push({id,codigo:['CONFLITO_REVISAO','REGISTRO_INVALIDO','NOTA_INVALIDA','DECISAO_INVALIDA','COMPONENTE_INVALIDO','VINCULO_NAO_CONFERIDO','PERIODO_INVALIDO','CONSELHO_FINALIZADO','ESTUDANTE_INVALIDO'].includes(err.message)?err.message:'ERRO_SERVIDOR'})}
  }
  const append=(sh,rs)=>{if(rs.length){const start=sh.getLastRow()+1,need=start+rs.length-1-sh.getMaxRows();if(need>0)sh.insertRowsAfter(sh.getMaxRows(),need);sh.getRange(start,1,rs.length,rs[0].length).setValues(rs)}};
  append(audit,audits);append(idx.sh,rows);SpreadsheetApp.flush();append(audit,fim);SpreadsheetApp.flush();
