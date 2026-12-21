@@ -138,12 +138,12 @@ function renderReview(a){
  const detalhes=a.resultado.filter(x=>x.ambiguo||x.cruzado||x.componentes.some(c=>c.faltas.length||c.conflitos.length));
  el.hidden=false;el.innerHTML='<strong>Conferência da importação</strong><p>'+r.localizados+' estudantes localizados • '+r.cruzados+' vínculos de outra aba • '+r.notasAusentes+' componentes com notas faltantes • '+r.divergencias+' com divergências • '+r.ambiguos+' identidades não confirmadas.</p>'+
  (a.abasIgnoradas.length?'<p class="issue">Abas sem formato DED reconhecido: '+esc(a.abasIgnoradas.join(', '))+'</p>':'')+
- (r.cruzados?'<label class="cross"><input type="checkbox" id="confirmCross"> Conferi os vínculos abaixo e confirmo que as abas de origem pertencem aos mesmos estudantes.</label>':'')+
+ (r.cruzados?'<p class="cross">Foram encontradas notas de outras turmas. Ao clicar em <b>Aplicar e confirmar vínculos</b>, você confirma os cruzamentos indicados. Nomes ambíguos continuam bloqueados.</p>':'')+
  detalhes.map(x=>'<details><summary>'+esc(x.nome)+' — '+(x.ambiguo?'Identidade precisa de conferência':x.cruzado?'Notas de outra aba — '+esc(x.abas.join(', ')): 'Notas faltantes ou divergentes')+'</summary>'+
  (x.ambiguo?'<p class="issue">Nome repetido no cadastro ou na mesma aba. Nenhuma nota será associada automaticamente. Confira os registros e lance a nota correta na matriz.</p>':'')+
  '<p>Abas encontradas: '+esc(x.abas.join(', ')||'Nenhuma')+'</p><ul>'+x.componentes.filter(c=>x.ambiguo?false:c.cruzado||c.faltas.length||c.conflitos.length).map(c=>'<li><strong>'+esc(c.componente)+'</strong>: '+c.periodos.map(p=>esc(p.rotulo+' — '+(p.origens.length?p.origens.map(o=>o.arquivo+'/'+o.aba+' (nota '+o.nota+', linha '+o.linha+')').join('; '):'não localizada'))).join(' | ')+(c.conflitos.length?' <span class="issue">Confira os valores divergentes.</span>':'')+'</li>').join('')+'</ul></details>').join('');
- const check=$('confirmCross');if(check)check.onchange=()=>{$('apply').disabled=!check.checked};
- $('apply').disabled=!!r.cruzados||!a.resultado.length;
+ $('apply').textContent=r.cruzados?'Aplicar e confirmar vínculos':'Aplicar à matriz • salvar';
+ $('apply').disabled=!a.resultado.length;
 }
 $('compare').onclick=async()=>{try{
  if(!E.resultadosEditaveis()||E.bloqueado(turma(),fase()))throw Error('Importação não habilitada.');
@@ -153,8 +153,7 @@ $('compare').onclick=async()=>{try{
  const r=imported.resumo;$('summary').textContent=r.localizados+' localizados • '+r.semRegistro+' sem registro • '+r.cruzados+' de outra aba • '+r.notasAusentes+' componentes incompletos • '+r.divergencias+' divergências.';renderReview(imported);
  }catch(err){imported=null;$('apply').disabled=true;$('review').hidden=true;msg(err.message,true)}};
 $('apply').onclick=async()=>{
- if(!imported||context!==contextKey())return;let writes=0;const dados=imported,conferido=$('confirmCross')?.checked===true;
- if(dados.resumo.cruzados&&!conferido)return;
+ if(!imported||context!==contextKey())return;let writes=0;const dados=imported,conferido=dados.resumo.cruzados>0;
  $('apply').disabled=true;imported=null;
  try{for(const x of dados.resultado){const rec=x.componentes.map(c=>({tipo:'importar_cruzado',componente:c.componente,periodos:c.periodos,ambiguo:x.ambiguo,cruzado:c.cruzado,vinculoConferido:conferido}));saveChanges(x.nome,rec);writes++}
  render();$('review').hidden=true;msg('Importação aplicada: '+writes+' estudantes. Notas ausentes e vínculos permanecem sinalizados. '+(E.modo()==='demo'?'Demonstração.':'Sincronizando com o banco…'));
@@ -163,7 +162,7 @@ $('apply').onclick=async()=>{
 function init(){if(E.modo()==='demo')E.seedDemo();$('ano').value=E.ano();const old=$('turma').value;$('turma').innerHTML=E.turmas().map(t=>'<option>'+esc(t)+'</option>').join('');if(E.turmas().includes(old))$('turma').value=old;else if(E.turmas().includes(params.get('turma')))$('turma').value=params.get('turma');if(params.get('fase'))$('fase').value=params.get('fase');else $('fase').value='FINAL';if(teacher())document.querySelector('.import').style.display='none';render();msg(E.resultadosEditaveis()?'Importe e confira os resultados.':'Consulta histórica — resultados ainda não habilitados.')}
 $('toggleImport').onclick=()=>{const compacto=document.querySelector('.import').classList.toggle('compact');$('toggleImport').textContent=compacto?'Mostrar importação':'Recolher importação';ajustarAltura()};window.addEventListener('resize',ajustarAltura);
 $('busca').addEventListener('input',()=>{document.querySelector('.wrap').scrollTop=0;render()});
-function clearImport(){imported=null;$('apply').disabled=true;$('summary').textContent='';$('review').hidden=true;render()}
+function clearImport(){imported=null;$('apply').textContent='Aplicar à matriz • salvar';$('apply').disabled=true;$('summary').textContent='';$('review').hidden=true;render()}
 $('plan1').onchange=clearImport;$('plan2').onchange=clearImport;
 $('ano').onchange=()=>{try{E.setAno($('ano').value);init()}catch(err){alert(err.message)}};$('turma').onchange=()=>{$('busca').value='';document.querySelector('.wrap').scrollTop=0;clearImport()};$('fase').onchange=clearImport;
 $('refresh').onclick=async()=>{if(E.modo()==='demo'){msg('Demonstração local; nenhuma planilha foi acessada.');return}const r=await E.sync();r.erro?msg(r.erro,true):(render(),msg('Atualização confirmada.'))};
