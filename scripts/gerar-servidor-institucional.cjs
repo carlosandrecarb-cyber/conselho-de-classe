@@ -3,6 +3,11 @@ const base=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(base,p
 const replace=(s,a,b)=>{if(!s.includes(a))throw Error('Trecho não encontrado: '+a.slice(0,80));return s.replace(a,b)};
 let server=read('apps-script/EEMA_Instalacao_Integrada.gs');
 server=server.slice(server.indexOf('function v2Json_'));
+server=replace(server,"out=Object.create(null),ids=new Set(),nomes=new Set();","out=Object.create(null),ids=new Set(),nomes=new Set(),vinculos=v2VinculosLer_(ss,ano);");
+server=replace(server,"ids.add(id);nomes.add(k);if(turmas.includes(t))(out[t]||(out[t]=[])).push({nome,id,numero:'',historico:true});", "ids.add(id);nomes.add(k);const v=vinculos.get(id),atual=v?.atual||t;if(v&&(v.origem!==t||!turmas.includes(atual)))throw Error('VINCULO_TURMA_INVALIDO');if(turmas.includes(atual))(out[atual]||(out[atual]=[])).push({nome,id,numero:'',historico:true,origemTurma:t,vinculoEvidencia:v?.evidencia||''});");
+server=replace(server,"return out\n}\nfunction v2ResIndice_", "for(const id of vinculos.keys())if(!ids.has(id))throw Error('VINCULO_TURMA_INVALIDO');for(const t of turmas)if(!out[t])out[t]=[];const atuais=new Set();for(const [t,lista] of Object.entries(out))for(const al of lista){const k=JSON.stringify([t,al.nome]);if(atuais.has(k))throw Error('MATRICULA_DUPLICADA');atuais.add(k)}return out\n}\nfunction v2ResIndice_");
+server=replace(server,"out.estudantes=mat;out.turmas=Object.keys(mat).sort();","out.estudantes=mat;out.turmas=Object.keys(mat).sort();for(const [t,alunos] of Object.entries(mat))for(const al of alunos){if(t!==al.origemTurma){const hist=out.avaliacoes[al.origemTurma]?.[al.nome];if(hist){const dest=out.avaliacoes[t]||(out.avaliacoes[t]={});if(dest[al.nome])throw Error('VINCULO_TURMA_INVALIDO');dest[al.nome]=hist}}}");
+server+='\n'+read('apps-script/EEMA_Vinculos_Turma.gs');
 let core=read('eema-integracao.js');
 core=replace(core,'const S = root.localStorage, SS = root.sessionStorage;',`function storage(name){try{const s=root[name],k='eema-storage-test';s.setItem(k,'1');s.removeItem(k);return s}catch(e){const s=Object.create(null);Object.defineProperties(s,{getItem:{value:k=>Object.prototype.hasOwnProperty.call(s,k)?s[k]:null},setItem:{value:(k,v)=>{s[k]=String(v)}},removeItem:{value:k=>delete s[k]}});if(name==='localStorage')root.EEMA_STORAGE_LIMITADO=true;return s}}
   const S=storage('localStorage'),SS=storage('eemaMemoriaPagina');`);
@@ -14,7 +19,8 @@ core=replace(core,"const res=await fetch('/api/conselho',{method:'POST',headers:
 core=replace(core,"erro:j.erro||'Banco não confirmou a operação'","erro:j.erro||('Banco não confirmou a operação: '+(j.codigo||'erro desconhecido'))");
 core=replace(core,"return m==='sessaoV2'?j:{sucesso:true,...j.dados}","return {sucesso:true,...j.dados}");
 core=replace(core,"if(sent?.erro||countPending())return {erro:'Há alterações ainda não confirmadas. Elas permanecem guardadas neste navegador.'};","if(sent?.erro||countPending())return {erro:'Há alterações ainda não confirmadas. Não feche a página; aguarde ou tente sincronizar novamente.'};");
-const js={core,resultados:read('resultados-core.js'),importacao:read('importacao-ded.js')};
+core=replace(core,"resultadosLote:'salvarResultadosLoteV2',sessaoV2:","resultadosLote:'salvarResultadosLoteV2',conferirVinculos:'conferirVinculosV2',sessaoV2:");
+const js={core,resultados:read('resultados-core.js'),importacao:read('importacao-ded.js')+'\n'+read('vinculos-ded.js')};
 const nav=`<nav class="eema-direct-nav"><strong>EEMA | Conselho de Classe</strong><a href="__URL_EEMA__?pagina=matriz">1. Importar e decidir / espelho</a><a href="__URL_EEMA__?pagina=bilhetes">2. Bilhetes</a><a href="__URL_EEMA__?pagina=ata">3. Ata final</a><a href="__URL_EEMA__?pagina=consolidado">4. Consolidado individual</a><span id="eemaDirectStatus">Consultando a planilha de homologação…</span></nav><style>.eema-direct-nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 18px;background:#104e40;color:white;font:13px Arial,sans-serif}.eema-direct-nav a{color:white;text-decoration:none;border:1px solid #9cc3b4;border-radius:7px;padding:8px 10px;display:inline-block}.eema-direct-nav span{width:100%;font-size:12px}@media print{.eema-direct-nav{display:none!important}}</style>`;
 const ready=`<script>(function(){const nav=document.querySelector('.eema-direct-nav');const msg=document.getElementById('eemaDirectStatus');let ok=false;function status(){msg.textContent=(ok?'Banco de homologação consultado. ':'Banco de homologação — consulta inicial. ')+(EEMA.countPending()?EEMA.countPending()+' registro(s) aguardando confirmação. Não feche esta tela.':'')+(window.EEMA_STORAGE_LIMITADO?' Atenção: navegador sem armazenamento durável. Mantenha a tela aberta até confirmar a gravação.':'')};window.addEventListener('eema-sync',status);nav.addEventListener('click',e=>{if(e.target.closest('a')&&EEMA.countPending()){e.preventDefault();alert('Aguarde a confirmação das alterações no banco antes de mudar de tela.')}});window.eemaDirectReady=function(success){ok=success;window.EEMA_DIRECT_CONFIRMED=success;status()};status()})();</script>`;
 const pages={};
@@ -30,6 +36,8 @@ for(const [k,file] of Object.entries({matriz:'matriz_resultados.html',bilhetes:'
  if(k==='bilhetes')h=replace(h,'<script>__JS_CORE_EEMA__</script>','<script>__JS_CORE_EEMA__</script>'+ready);
  else h=replace(h,'<body>'+nav,'<body>'+nav+ready);
  if(k==='matriz'){
+  h=replace(h,'<div id="review" class="import-review" hidden></div></section>','<div id="vinculos" class="import-review" hidden style="width:100%"><strong>Conferência de turma atual</strong><p id="vinculosInfo"></p><div id="vinculosLista"></div><button id="saveVinculos" class="primary">Salvar turmas escolhidas</button></div><style>.vinc-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px;border-top:1px solid #d6e3da}.vinc-row label{min-width:150px}.vinc-row div div{font-size:12px;color:#496b60;margin-top:4px}</style><div id="review" class="import-review" hidden></div></section>');
+  h=replace(h,'</script></body></html>','</script><script>'+read('vinculos-institucional-ui.js')+'</script></body></html>');
   h=replace(h,"});init();\n</script>","});$('ano').disabled=true;$('print').disabled=true;init();msg('Consultando o banco…');E.sync().then(r=>{if(r.erro){msg(r.erro,true);window.eemaDirectReady(false);return}init();$('print').disabled=false;window.eemaDirectReady(true)}).catch(()=>msg('Falha na consulta; não faça lançamentos.',true));\n</script>");
   h=replace(h,"const r=await E.sync();r.erro?msg(r.erro,true):(render(),msg('Atualização confirmada.'))","const r=await E.sync();r.erro?msg(r.erro,true):(init(),$('print').disabled=false,window.eemaDirectReady(true),msg('Atualização confirmada.'))");
  }else if(k==='bilhetes'){
@@ -39,6 +47,7 @@ for(const [k,file] of Object.entries({matriz:'matriz_resultados.html',bilhetes:'
   h=replace(h,'onclick="if(EEMA.countPending())','onclick="if(!document.getElementById(\'relatorioContainer\').querySelector(\'.bilhete\')){alert(\'Gere os bilhetes primeiro.\')}else if(EEMA.countPending())');
   h=replace(h,'async function buscarEGerar(){','document.getElementById("btnGerar").disabled=true;EEMA.sync().then(r=>{if(r.erro){document.getElementById("statusBar").textContent=r.erro;}else{preencherTurmas();window.eemaDirectReady(true)}document.getElementById("btnGerar").disabled=false;});\n    async function buscarEGerar(){');
  }else if(k==='consolidado'){
+  h=replace(h,'Referência qualitativa: ${e(term)}</div>','Referência qualitativa: ${e(term)}${aluno.origemTurma&&aluno.origemTurma!==t?" | Registro da turma " + e(aluno.origemTurma):""}</div>');
   h=replace(h,"init();if(EEMA.modo()==='oficial')EEMA.sync().then","$('year').disabled=true;$('print').disabled=true;init();if(EEMA.modo()==='oficial')EEMA.sync().then") // consolidated
      // ata uses E alias; handled below
  }
@@ -87,12 +96,12 @@ function eemaDiretoRPC(funcao,dados,ano){
   const u=eemaDiretoIdentidade_();
   if(String(ano)!==u.ano)throw Error('ANO_BASE_NAO_VALIDADO');
   if(funcao==='sessaoV2')return {sucesso:true,dados:{perfil:u.a.perfil,turmas:u.a.turmas}};
-  if(!['carregarContextoIntegradoV2','salvarResultadosLoteV2'].includes(funcao))throw Error('OPERACAO_NAO_HABILITADA');
+  if(!['carregarContextoIntegradoV2','salvarResultadosLoteV2','conferirVinculosV2'].includes(funcao))throw Error('OPERACAO_NAO_HABILITADA');
   if(dados!==null&&dados!==undefined&&(typeof dados!=='object'||Array.isArray(dados)))throw Error('REGISTRO_INVALIDO');
   const d={...(dados||{}),ano:u.ano},lock=LockService.getScriptLock();lock.waitLock(20000);
-  try{return {sucesso:true,dados:funcao==='carregarContextoIntegradoV2'?v2ResContexto_(u.ss,u.a,d):v2SalvarResultadosLote_(u.ss,u.a,d)}}finally{lock.releaseLock()}
+  try{return {sucesso:true,dados:funcao==='carregarContextoIntegradoV2'?v2ResContexto_(u.ss,u.a,d):funcao==='conferirVinculosV2'?v2ConferirVinculos_(u.ss,u.a,d):v2SalvarResultadosLote_(u.ss,u.a,d)}}finally{lock.releaseLock()}
  }catch(e){
-  const allowed=['ACESSO_NEGADO','ANO_BASE_NAO_VALIDADO','ANO_SEM_MATRICULAS','CONTROLE_DUPLICADO','REGISTRO_DUPLICADO','REGISTRO_INVALIDO','HOMOLOGACAO_NAO_CONFIGURADA','BANCO_NAO_CONFIGURADO','BANCO_INCORRETO','ABA_AUSENTE','ESTRUTURA_RESULTADOS_DIVERGENTE','REVISAO_RESULTADO_INCOMPLETA','REGISTRO_RESULTADO_INVALIDO','MATRICULA_DUPLICADA','AUDITORIA_PENDENTE','OPERACAO_NAO_HABILITADA'];
+  const allowed=['ACESSO_NEGADO','ANO_BASE_NAO_VALIDADO','ANO_SEM_MATRICULAS','CONTROLE_DUPLICADO','REGISTRO_DUPLICADO','REGISTRO_INVALIDO','HOMOLOGACAO_NAO_CONFIGURADA','BANCO_NAO_CONFIGURADO','BANCO_INCORRETO','ABA_AUSENTE','ESTRUTURA_RESULTADOS_DIVERGENTE','REVISAO_RESULTADO_INCOMPLETA','REGISTRO_RESULTADO_INVALIDO','MATRICULA_DUPLICADA','AUDITORIA_PENDENTE','VINCULO_TURMA_INVALIDO','OPERACAO_NAO_HABILITADA'];
   const msg=String(e.message||'');return {sucesso:false,codigo:allowed.includes(msg)?msg:'ERRO_SERVIDOR'};
  }
 }
