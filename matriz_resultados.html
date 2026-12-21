@@ -5,29 +5,79 @@
 @page{size:A4 landscape;margin:7mm}@media print{body{background:#fff;font-size:9px}.controls,.import,header a,#status,.student-actions{display:none!important}header{padding:0 0 3mm;border-bottom:1px solid #cad7d0;display:block}header h1{font-size:14px}.print-title{display:block;font-size:10px}.wrap{margin:0;overflow:visible;border:none}table{min-width:0;font-size:8px;table-layout:fixed}th,td{position:static!important;padding:3px;border:1px solid #cbd5cf;min-width:0!important}.cell{padding:1px;border:none;gap:1px;break-inside:avoid}.cell input,.cell select{border:0;padding:1px;font-size:8px;min-width:0;appearance:none;width:100%}.cell small,.divergencia,.badge{font-size:8px}.badge{padding:2px}tr{break-inside:avoid}thead{display:table-header-group}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
 .import-review{margin-top:12px;padding:12px;border:1px solid #d6e3da;border-radius:12px;background:#f9fcfa}.import-review summary{cursor:pointer;font-weight:bold;color:#305d4c}.import-review ul{margin:6px 0;padding-left:20px}.import-review li{margin:5px 0}.import-review .cross{background:#e7f3ed;color:#225c48;padding:6px;border-radius:6px}.import-review .issue{color:#8a5300}.import-review label{display:flex;align-items:center;gap:8px;margin:10px 0}.source-note{display:block;font-size:10px;color:#356448}.missing-note{display:block;font-size:10px;color:#8b5100;font-weight:600}@media print{.import-review{display:none!important}}
+
+/* Painel integrado — mesma linguagem visual dos demais módulos EEMA. */
+:root{--eema-ink:#183b33;--eema-green:#087a5a;--eema-dark:#175746;--eema-line:#dbe7e0;--eema-soft:#eff7f2;--eema-bg:#edf3f1}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--eema-bg);color:var(--eema-ink)}
+header{margin:16px 24px 12px;padding:18px 22px;border:1px solid var(--eema-line);border-radius:16px;box-shadow:0 3px 12px #173d3010;background:#fff}
+header h1{font-size:21px;letter-spacing:-.5px;color:var(--eema-dark);font-weight:750}
+header>a{font-size:13px;font-weight:600;text-decoration:none;padding:8px 12px;background:#e8f5ed;border-radius:8px}
+.controls{margin:0 24px 12px;padding:13px 16px;background:#fff;border:1px solid var(--eema-line);border-radius:14px;box-shadow:0 2px 10px #193c3010;align-items:end}
+.controls label,.import label{color:#355b4d;font-weight:650;font-size:12px}
+input,select,button{font-family:inherit;font-size:13px;border:1px solid #cadad1;border-radius:9px;transition:background .15s,border-color .15s;min-height:36px}
+button:not(:disabled):hover{background:#edf6f1;border-color:#81b5a2}
+button.primary{background:linear-gradient(135deg,#087a5a,#0e936c);border:0;color:#fff;box-shadow:0 2px 6px #087a5a30}
+button.primary:not(:disabled):hover{background:#09684e}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid #62b99d;outline-offset:2px}
+.import{margin:0 24px 12px;border:1px solid var(--eema-line);box-shadow:0 2px 10px #193c3010;border-radius:14px;gap:12px;padding:14px 16px}
+.import.compact>:not(.import-head){display:none!important}.import .import-head{display:flex;align-items:center;justify-content:space-between;width:100%;gap:10px}.import h2{font-size:15px;letter-spacing:-.2px;margin:0;color:var(--eema-dark)}
+.import .import-note{font-size:12px;color:#486a5c;line-height:1.45}
+.import #compare{border-color:#b6d9ca;background:#eff8f3;color:#087155}
+.import #compare:hover{background:#dff1e8}
+.import-review{flex:1 1 100%;width:100%;max-height:300px;overflow:auto;padding:14px;background:#f6faf8;border:1px solid #d5e6dd;border-radius:12px}
+#status{margin:0 24px 12px;background:#e2f3e9;color:#174e39;border:1px solid #d3eade;border-radius:10px;padding:10px 14px;font-weight:600}
+#status.warning{background:#fff2d6!important;color:#81510c;border-color:#efd597}
+.matrix-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 24px;padding:11px 15px;border:1px solid var(--eema-line);border-radius:14px 14px 0 0;background:white}
+.matrix-tools label{font-size:12px;font-weight:650;color:#547366}.matrix-tools input{width:min(290px,100%);padding:7px 10px}
+.matrix-tools .legend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto;font-size:11px;color:#375f4f}
+.legend span{display:inline-flex;gap:5px;align-items:center}.legend i{width:9px;height:9px;border-radius:50%;background:#62af8f}.legend .warn i{background:#d49c39}.legend .missing i{background:#aab7b4}
+.wrap{margin:0 24px 24px;max-height:clamp(300px,64vh,850px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--eema-line);border-top:0;border-radius:0 0 14px 14px;box-shadow:0 5px 18px #123e3210;scrollbar-width:auto;scrollbar-color:#9dbfb0 #edf4ef}
+table{min-width:1540px;width:100%;border-collapse:separate;border-spacing:0;table-layout:auto}
+th,td{border-color:#e0e9e3;padding:8px 6px;min-width:109px}
+thead th{position:sticky;top:0;z-index:10;background:#175746;color:#fff;font-size:11px;letter-spacing:.15px;padding:13px 8px;vertical-align:middle}
+thead th:first-child{left:0;top:0;z-index:30;background:#175746;color:#fff;min-width:212px;box-shadow:4px 0 6px #122c2520}
+thead th.final-status{position:sticky;top:0;right:0;z-index:30;background:#175746;color:#fff;min-width:166px;box-shadow:-4px 0 6px #122c2520}
+tbody td:first-child{position:sticky;left:0;z-index:5;min-width:212px;width:212px;max-width:240px;background:#f4f9f5;padding:10px;box-shadow:3px 0 7px #163b3020}
+tbody td.final-status{position:sticky;right:0;z-index:5;background:#f4f9f5;min-width:166px;width:166px;padding:8px;box-shadow:-3px 0 7px #163b3020}
+tbody tr:nth-child(even) td{background:#f9fbfa}tbody tr:nth-child(even) td:first-child,tbody tr:nth-child(even) td.final-status{background:#eef5f0}
+tbody tr:hover td,tbody tr:focus-within td{background:#eaf6ed!important}
+tbody td:first-child strong{font-size:12px;line-height:1.35;display:block;color:#204d3e}
+.student-actions{gap:5px;margin-top:7px}.student-actions button{font-size:10px;min-height:26px;padding:4px 7px;background:#fff;color:#21604b}
+.student-actions button[data-action="aprovar"]{color:#086b4a;background:#edf8f0;border-color:#a7d5bc}.student-actions button[data-action="reprovar"],.student-actions button[data-action="reprovarFinal"]{color:#845d24;border-color:#e4d0a9;background:#fffaf0}
+.cell{padding:6px;gap:5px;border:1px solid #dce9df;background:#fff;border-radius:9px}
+.cell input{font-weight:650;font-size:13px;text-align:center;border-radius:7px;min-height:31px;padding:5px}
+.cell select{font-size:10px;border-radius:7px;min-height:29px;padding:4px 3px}
+.cell>strong{font-size:11px;color:#28734f;padding:4px 3px}.cell.pp{background:#fff1d6;border-color:#e1bd73}.cell.rep{background:#f4e8cf;border-color:#d9ba7c}.cell.pending{background:#f2f5f4;border-color:#dbe4de}
+.badge{font-size:10px;background:#dff2e6;color:#176447;line-height:1.4;padding:8px;border-radius:8px}
+.badge.pp,.badge.rep{background:#fae7bf;color:#795015}.badge.pending{background:#e6ece9;color:#4f655c}
+.missing-note,.source-note,.divergencia{line-height:1.3}
+@media(max-width:700px){header,.controls,.import,#status,.matrix-tools,.wrap{margin-left:10px;margin-right:10px}.wrap{max-height:64vh}tbody td:first-child,thead th:first-child{min-width:146px;width:146px;max-width:165px}tbody td.final-status,thead th.final-status{min-width:112px;width:112px}.matrix-tools .legend{margin-left:0}.matrix-tools input{width:100%}}
+@media print{header{box-shadow:none;margin:0;border:0;border-radius:0;padding:0 0 3mm}header h1{font-size:14px;color:#173c34}.matrix-tools{display:none!important}.wrap{max-height:none!important;margin:0!important;box-shadow:none;border:none!important;overflow:visible!important}table{min-width:0!important;table-layout:fixed;font-size:8px}thead th,thead th:first-child,thead th.final-status,tbody td:first-child,tbody td.final-status{position:static!important;min-width:0!important;width:auto!important;max-width:none!important;box-shadow:none!important;padding:3px;border:1px solid #cbd5cf}thead th{background:#e7f1eb!important;color:#173c34!important}tbody td:first-child strong{font-size:8px}.cell input,.cell select{min-height:0!important;font-size:8px}.badge{font-size:8px;padding:2px}.cell small{font-size:7px}.cell{padding:1px}.cell>strong{font-size:8px;padding:1px}}
 </style></head><body>
 <header><a href="index.html">← Conselho de Classe</a><div><h1>E.E. Mestra Aurora — Matriz de resultados</h1><span class="muted">Conferência, deliberação e espelho para os professores</span><div id="printTitle" class="print-title"></div></div></header>
 <div class="controls">
 <label>Ano letivo<input id="ano" type="number" min="2020" max="2100"></label><label>Turma<select id="turma"></select></label><label>Etapa<select id="fase"><option>1º Trimestre</option><option>2º Trimestre</option><option>3º Trimestre</option><option>Recuperação Final</option><option>Estudos Independentes</option><option value="FINAL">Resultado final</option></select></label>
-<button id="refresh">Atualizar banco</button><button id="sync" class="primary">Enviar pendências</button><button id="print">Imprimir espelho</button></div>
-<section class="import"><p><strong>Importação DED:</strong> selecione a planilha oficial. O sistema pesquisa todas as abas das planilhas, inclusive notas do turno anterior, e destaca divergências, notas ausentes e vínculos que precisam de conferência. Células vazias não serão convertidas em zero nem em aprovação. A importação só altera o registro após clicar em Aplicar à matriz.</p>
-<label>Planilha principal<input id="plan1" type="file" accept=".xlsx,.xls"></label><label>Segunda planilha (opcional)<input id="plan2" type="file" accept=".xlsx,.xls"></label><button id="compare">Analisar planilhas</button><button id="apply" class="primary" disabled>Aplicar à matriz</button><span id="summary" class="muted"></span><div id="review" class="import-review" hidden></div></section>
-<div id="status"></div><div class="wrap"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+<button id="refresh">Atualizar banco</button><button id="sync" class="primary">Enviar pendências</button><button id="print">Imprimir espelho</button><button id="backup" type="button">Cópia de segurança</button></div>
+<section class="import"><div class="import-head"><h2>Importação das notas do DED</h2><button type="button" id="toggleImport">Recolher importação</button></div><p class="import-note">Selecione os arquivos dos turnos, analise e aplique as notas. A análise destaca mudanças de turma, divergências e dados ausentes. A gravação acontece somente após aplicar à matriz.</p>
+<label>Planilha principal<input id="plan1" type="file" accept=".xlsx,.xls"></label><label>Segunda planilha (opcional)<input id="plan2" type="file" accept=".xlsx,.xls"></label><button id="compare">Analisar planilhas</button><button id="apply" class="primary" disabled>Aplicar à matriz • salvar</button><span id="summary" class="muted"></span><div id="review" class="import-review" hidden></div></section>
+<div id="status"></div><div class="matrix-tools"><label>Buscar estudante <input id="busca" type="search" placeholder="Digite o nome..." autocomplete="off"></label><span id="contagem" class="muted"></span><div class="legend"><span><i></i>Aprovado(a)</span><span class="warn"><i></i>Atenção / pendência</span><span class="missing"><i></i>Não conferido</span></div></div><div class="wrap"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
 <script>
 const $=x=>document.getElementById(x),E=EEMA,esc=E.esc, params=new URLSearchParams(location.search);
 let imported=null,context='', notices='';
 function contextKey(){return E.ano()+'|'+$('turma').value+'|'+$('fase').value}
 function turma(){return $('turma').value}function fase(){return $('fase').value}function final(){return fase()==='FINAL'}
-function students(){return E.ler('mestra_estudantes_'+turma(),[]).map(a=>({...a,nome:E.norm(a.nome)}))}
+function students(){return E.ler('mestra_estudantes_'+turma(),[]).map(a=>({...a,nome:E.norm(a.nome)})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'}))}
 function finalDb(){return E.ler('mestra_resultados_final_'+turma(),{})}
 function trimDb(){return E.ler('mestra_resultados_'+turma()+'_'+fase(),{})}
 function pointsDb(){return E.ler('mestra_pontos_'+turma()+'_'+fase(),{})}
 function teacher(){return E.sessao()?.perfil==='professor'}
 function allowed(c){return !teacher()||E.sessao().componentes.includes(c)}
 function msg(text,warn=false){notices=text;$('status').textContent=(E.modo()==='demo'?'DEMONSTRAÇÃO — sem gravação oficial. ':'Ano '+E.ano()+' • ')+text+(E.countPending()?' | '+E.countPending()+' alteração(ões) aguardando confirmação.':'');$('status').className=warn?'warning':''}
+function ajustarAltura(){const area=document.querySelector('.wrap');if(area){area.style.maxHeight=Math.max(300,Math.floor(window.innerHeight-area.getBoundingClientRect().top-20))+'px'}}
 function render(){
- const f=final(),db=f?finalDb():trimDb(),points=pointsDb();$('head').innerHTML='<tr><th>Estudante</th>'+E.COMPONENTES.map(c=>'<th>'+esc(c)+'</th>').join('')+(f?'<th>Situação final</th>':'')+'</tr>';
- $('body').innerHTML=students().map(a=>{const n=a.nome;const r=f?E.normalizarFinal(db[n]||{},points[n]||{}):null;const s=r?.status;
+ const area=document.querySelector('.wrap'),top=area.scrollTop,left=area.scrollLeft,lista=students(),termo=E.norm($('busca').value),visiveis=termo?lista.filter(a=>a.nome.includes(termo)):lista;$('contagem').textContent=visiveis.length+' de '+lista.length+' estudantes • ordem alfabética';
+ const f=final(),db=f?finalDb():trimDb(),points=pointsDb();$('head').innerHTML='<tr><th>Estudante</th>'+E.COMPONENTES.map(c=>'<th>'+esc(c)+'</th>').join('')+(f?'<th class="final-status">Situação final</th>':'')+'</tr>';
+ $('body').innerHTML=visiveis.map(a=>{const n=a.nome;const r=f?E.normalizarFinal(db[n]||{},points[n]||{}):null;const s=r?.status;
  const cols=E.COMPONENTES.map(c=>{
   const special=f&&E.SEM_PENDENCIA.has(c);const item=r?.componentes[c]||E.ler('mestra_registros_resultados',{})[turma()+'|'+n+'|'+fase()]?.componentes?.[c];const nt=item?.nota??E.nota(points[n]?.[c]);
   const st=f?(item?.situacao||E.PEND):(db[n]?.[c]||E.PEND);
@@ -37,11 +87,11 @@ function render(){
   return '<td><div class="cell '+classes+'">'+(special?'<strong>'+esc(E.AP)+'</strong>':'<input type="number" min="0" max="100" step=".1" value="'+(nt??'')+'" aria-label="Nota de '+esc(c)+'" data-student="'+esc(n)+'" data-comp="'+esc(c)+'" data-kind="nota" '+(readonly||teacher()?'disabled':'')+'><select aria-label="Situação de '+esc(c)+'" data-student="'+esc(n)+'" data-comp="'+esc(c)+'" data-kind="situacao" '+(readonly?'disabled':'')+'>'+opts.map(([v,l])=>'<option value="'+esc(v)+'" '+(v===st?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select>')+(item?.alterado?'<small class="alterado">Alterado pelo Conselho</small>':'')+(item?.divergencia?'<small class="divergencia">Divergência entre fontes: '+esc(item.divergencia)+'</small>':'')+(item?.alertaFonte?'<small class="missing-note">'+esc(item.alertaFonte)+(item.alterado&&!item.divergenciaPendente?' — decisão registrada':'')+'</small>':nt===null&&!special?'<small class="missing-note">Nota não localizada</small>':'')+(item?.cruzado?'<small class="source-note" title="'+esc((item.referenciasFonte||[]).map(o=>o.periodo+': Fonte '+o.arquivo+' / '+o.aba+' — '+o.nota).join(' | '))+'">Origem: '+esc([...new Set((item.referenciasFonte||[]).filter(o=>E.norm(o.aba)!==turma()).map(o=>o.aba))].slice(0,3).join(', ')||'outra aba')+'</small>':'')+'</div></td>'
  }).join('');
  const badge=s===E.PP?'pp':s===E.REP?'rep':s===E.PEND?'pending':'';
- return '<tr><td><strong>'+esc(n)+'</strong>'+(f&&!teacher()&&E.resultadosEditaveis()&&!E.bloqueado(turma(),fase())?'<div class="student-actions"><button data-student="'+esc(n)+'" data-action="aprovar">Aprovar todos</button><button data-student="'+esc(n)+'" data-action="reprovar">Não aprovar todos</button><button data-student="'+esc(n)+'" data-action="reprovarFinal">Reprovar estudante</button></div>':'')+'</td>'+cols+(f?'<td><span class="badge '+badge+'">'+esc(s)+'</span></td>':'')+'</tr>'
+ return '<tr><td><strong>'+esc(n)+'</strong>'+(f&&!teacher()&&E.resultadosEditaveis()&&!E.bloqueado(turma(),fase())?'<div class="student-actions"><button data-student="'+esc(n)+'" data-action="aprovar">Aprovar todos</button><button data-student="'+esc(n)+'" data-action="reprovar">Não aprovar todos</button><button data-student="'+esc(n)+'" data-action="reprovarFinal">Reprovar estudante</button></div>':'')+'</td>'+cols+(f?'<td class="final-status"><span class="badge '+badge+'">'+esc(s)+'</span></td>':'')+'</tr>'
  }).join('');
  $('printTitle').textContent='Ano letivo '+E.ano()+' • Turma '+turma()+' • '+fase()+' — Espelho de conferência (homologação)';
  if(!E.resultadosEditaveis()||E.bloqueado(turma(),fase()))document.querySelector('.import').style.display='none';else if(!teacher())document.querySelector('.import').style.display='';
- if(!students().length)msg('Nenhum estudante na turma selecionada. Cadastre ou sincronize os estudantes.',true)
+ if(!lista.length)msg('Nenhum estudante na turma selecionada. Cadastre ou sincronize os estudantes.',true);area.scrollTop=top;area.scrollLeft=left;ajustarAltura()
 }
 function registro(n){
  const k=turma()+'|'+n+'|'+fase(),r=E.ler('mestra_registros_resultados',{})[k];if(r)return r;
@@ -60,8 +110,13 @@ function saveChanges(n,mudancas){
  const p=pointsDb();p[n]=Object.fromEntries(E.COMPONENTES.map(c=>[c,r.componentes[c].nota]));E.gravar('mestra_pontos_'+turma()+'_'+fase(),p);
  msg(E.modo()==='demo'?'Alteração registrada na demonstração.':'Alteração em fila; aguardando confirmação do banco.');
 }
+let editandoNota=false;
+$('body').addEventListener('input',ev=>{if(ev.target.dataset.kind==='nota'){editandoNota=true;msg('Nota em edição — pressione Enter ou saia do campo para gravar automaticamente.')}});
+$('body').addEventListener('keydown',ev=>{if(ev.target.dataset.kind==='nota'&&ev.key==='Enter'){ev.preventDefault();ev.target.blur()}});
+$('body').addEventListener('focusout',ev=>{if(ev.target.dataset.kind==='nota')editandoNota=false});
+window.addEventListener('beforeunload',ev=>{if(editandoNota){ev.preventDefault();ev.returnValue='Há uma nota ainda em edição.'}});
 $('body').addEventListener('change',ev=>{
- const x=ev.target,n=x.dataset.student,c=x.dataset.comp,k=x.dataset.kind;if(!n||!c||!k||!allowed(c)||teacher())return;
+ const x=ev.target,n=x.dataset.student,c=x.dataset.comp,k=x.dataset.kind;if(!n||!c||!k||!allowed(c)||teacher())return;if(k==='nota')editandoNota=false;
  try{let valor=k==='nota'?E.nota(x.value):x.value;if(k==='nota'&&valor===null)throw Error('Informe nota válida.');if(final()&&k==='situacao'){if(valor===E.AP)valor=EEMAResultados.AC;if(valor===E.REP)valor=EEMAResultados.PC}saveChanges(n,[{tipo:k,componente:c,valor}])}catch(err){msg(err.message,true)}render()
 });
 $('body').addEventListener('click',ev=>{
@@ -106,10 +161,13 @@ $('apply').onclick=async()=>{
  if(E.modo()!=='demo'){const r=await E.flush();if(r.erro)msg(r.erro,true);else if(!E.countPending())msg('Gravação confirmada pelo banco.')}}catch(err){render();msg(err.message+' — '+writes+' estudante(s) encaminhados; confira as pendências.',true)}
 };
 function init(){if(E.modo()==='demo')E.seedDemo();$('ano').value=E.ano();const old=$('turma').value;$('turma').innerHTML=E.turmas().map(t=>'<option>'+esc(t)+'</option>').join('');if(E.turmas().includes(old))$('turma').value=old;else if(E.turmas().includes(params.get('turma')))$('turma').value=params.get('turma');if(params.get('fase'))$('fase').value=params.get('fase');else $('fase').value='FINAL';if(teacher())document.querySelector('.import').style.display='none';render();msg(E.resultadosEditaveis()?'Importe e confira os resultados.':'Consulta histórica — resultados ainda não habilitados.')}
+$('toggleImport').onclick=()=>{const compacto=document.querySelector('.import').classList.toggle('compact');$('toggleImport').textContent=compacto?'Mostrar importação':'Recolher importação';ajustarAltura()};window.addEventListener('resize',ajustarAltura);
+$('busca').addEventListener('input',()=>{document.querySelector('.wrap').scrollTop=0;render()});
 function clearImport(){imported=null;$('apply').disabled=true;$('summary').textContent='';$('review').hidden=true;render()}
 $('plan1').onchange=clearImport;$('plan2').onchange=clearImport;
-$('ano').onchange=()=>{try{E.setAno($('ano').value);init()}catch(err){alert(err.message)}};$('turma').onchange=clearImport;$('fase').onchange=clearImport;
+$('ano').onchange=()=>{try{E.setAno($('ano').value);init()}catch(err){alert(err.message)}};$('turma').onchange=()=>{$('busca').value='';document.querySelector('.wrap').scrollTop=0;clearImport()};$('fase').onchange=clearImport;
 $('refresh').onclick=async()=>{if(E.modo()==='demo'){msg('Demonstração local; nenhuma planilha foi acessada.');return}const r=await E.sync();r.erro?msg(r.erro,true):(render(),msg('Atualização confirmada.'))};
+$('backup').onclick=async()=>{const b=$('backup');b.disabled=true;try{if(E.modo()!=='oficial')throw Error('A cópia confirmada está disponível apenas com o banco conectado.');const r=await E.sync();if(r.erro)throw Error(r.erro);const dados={ano:r.ano,geradoEm:new Date().toISOString(),turmas:r.turmas,estudantes:r.estudantes,avaliacoes:r.avaliacoes,registrosResultados:r.registrosResultados,revisoesResultados:r.revisoesResultados,resultadosFinais:r.resultadosFinais,controles:r.controles};const url=URL.createObjectURL(new Blob([JSON.stringify(dados,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='EEMA_Conselho_'+E.ano()+'_Confirmado.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);msg('Cópia de segurança gerada com os registros confirmados do banco. Guarde em local institucional protegido.')}catch(e){msg(e.message,true)}finally{b.disabled=false}};
 $('sync').onclick=async()=>{if(E.modo()==='demo'){msg('Os dados são fictícios e permanecem nesta demonstração.');return}const r=await E.flush();msg(r.sucesso===true&&!E.countPending()?'Gravação confirmada pelo banco.':r.erro||'Ainda há pendências.',!!r.erro)};
-$('print').onclick=()=>{if(E.countPending()){msg('Aguarde a confirmação do banco antes de imprimir.',true);return}window.print()};window.addEventListener('eema-sync',ev=>{if(ev.detail?.erro){msg(ev.detail.erro,true);return}if(E.modo()==='oficial'&&!E.countPending())msg('Gravação confirmada pelo banco.');else msg(notices)});init();
+$('print').onclick=()=>{if(E.countPending()){msg('Aguarde a confirmação do banco antes de imprimir.',true);return}const termo=$('busca').value;if(termo){$('busca').value='';render();window.addEventListener('afterprint',()=>{$('busca').value=termo;render()},{once:true})}window.print()};window.addEventListener('eema-sync',ev=>{if(ev.detail?.erro){msg(ev.detail.erro,true);return}if(E.modo()==='oficial'&&!E.countPending())msg('Gravação confirmada pelo banco.');else msg(notices)});init();
 </script></body></html>
