@@ -6,6 +6,7 @@
 <style>
 :root{--green:#17634e;--ink:#193b34;--muted:#49655c;--line:#c8ddd2;--paper:#f2f6f3;--ok:#e7f3eb}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px Arial,sans-serif}button,input,select{font:inherit}button,a,select{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.shell{max-width:1700px;margin:auto;padding:16px 22px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.top h1{font-size:24px;margin:0}.top p{color:var(--muted);margin:5px 0 0}.toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:10px;background:white;padding:12px;border:1px solid var(--line);border-radius:12px}.toolbar label{display:grid;gap:4px;font-size:12px;font-weight:700}.toolbar select{max-width:100%;min-width:100px}.toolbar select,.btn{background:#fff;color:var(--ink);border:1px solid #b8cfc1;border-radius:8px;padding:9px 12px;font-weight:700;text-decoration:none;display:inline-block}.btn.primary{background:var(--green);color:#fff;border-color:var(--green)}.btn[aria-disabled=true]{pointer-events:none;opacity:.45}.grow{flex:1;min-width:220px}.status{padding:10px 12px;margin:10px 0;border-radius:8px;background:#e5f1e8;color:#245a45}.status.warn{background:#fff1d4;color:#795013}.identity{background:linear-gradient(110deg,#155a46,#227c61);color:white;padding:16px 20px;border-radius:14px;display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}.identity h2{font-size:clamp(22px,2.6vw,39px);margin:5px 0}.identity small{font-size:13px}.badge{font-size:clamp(16px,1.9vw,26px);font-weight:800;border-radius:10px;padding:12px 16px;background:#e6f3ea;color:#155b40;max-width:100%}.badge.att{background:#fff1cc;color:#815015}.badge.ret{background:#e1e5e5;color:#394c51}.badge.pending{background:#f0f2f1;color:#4f5d59}.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}.panel{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}.panel h3{font-size:16px;margin:0;background:#e5f1e8;color:#205d50;padding:11px 14px}.inside{padding:12px}.criteria{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{border-radius:8px;border:1px solid #d7e5db;background:#f5faf7;padding:9px 11px;min-width:0;overflow-wrap:anywhere}.tile b{display:block;font-size:12px;text-transform:uppercase;color:var(--muted);margin-bottom:5px}.tile span{font-size:clamp(14px,1.2vw,19px);font-weight:700}.tile.att{background:#fff1d7;border-color:#e7c98a;color:#795013}.tile.high{background:#f9e3b3;border-color:#d0aa64;color:#70470e}.tile.pending,.tile.ret{background:#eef1f1;color:#465457;border-color:#d0d8d8}.comp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.comp .tile span{font-size:clamp(12px,1vw,16px)}.parecer{white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(15px,1.25vw,20px);line-height:1.45;margin:0}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.actions h4{margin:0 0 7px;color:var(--green);font-size:14px}.actions ul{margin:0;padding-left:20px;line-height:1.45;font-size:14px}.actions li{margin-bottom:3px}.summary{font-weight:800;margin:0 0 10px}.empty{background:white;border:1px solid var(--line);border-radius:12px;padding:30px;text-align:center;color:var(--muted)}.present .eema-direct-nav,.present .top,.present .toolbar .hide-present{display:none!important}.present .shell{padding-top:8px}.present .toolbar{position:sticky;top:0;z-index:2}.present .status{margin:6px 0}@media(max-width:850px){.grid{grid-template-columns:1fr}.shell{padding:12px}.criteria,.actions{grid-template-columns:1fr 1fr}.comp{grid-template-columns:repeat(2,minmax(0,1fr))}.identity{padding:12px}.badge{font-size:17px}}@media(max-width:500px){.criteria,.actions{grid-template-columns:1fr}.toolbar label{max-width:100%}}@media print{.top,.toolbar,.status,.eema-direct-nav{display:none!important}.shell{padding:0}.grid{display:block}.panel,.tile{break-inside:avoid}.identity{color:#193b34;background:#e7f3eb}.badge{font-size:15pt}}
+[hidden]{display:none!important}.edit-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px;padding:10px;border:1px solid #c8ddd2;border-radius:10px;background:#fff}.edit-tools small{flex:1;min-width:200px;color:#49655c}.criterion{background:#f3f7f4;border:1px solid #dbe6dd;padding:8px;border-radius:8px;display:grid;gap:5px;min-width:0}.criterion>strong{font-size:12px;text-transform:uppercase;color:#49655c}.choice{display:block;width:100%;border:1px solid #d5e1d8;background:white;color:#193b34;padding:6px 8px;font-size:13px;text-align:left;border-radius:7px;line-height:1.25}.choice.selected{border:2px solid #18825b;background:#d5efdf;font-weight:700}.choice.selected.mid{background:#fff0ce;border-color:#c39639;color:#70470e}.choice.selected.high{background:#f7e2b3;border-color:#a7792b;color:#70470e}.choice:focus-visible{outline:3px solid #167451}.editor-label{display:block;font-size:13px;font-weight:bold;margin:10px 0 5px}.editor{box-sizing:border-box;width:100%;min-height:85px;resize:vertical;background:#f9fcfa;color:#193b34;border:1px solid #bdd2c4;border-radius:8px;font:inherit;padding:10px}.conc{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}.conc .choice{width:auto;flex:1}.present .edit-tools{display:none}@media print{.edit-tools{display:none!important}.choice:not(.selected){display:none}}
 </style></head>
 <body>
 <main class="shell">
@@ -19,6 +20,7 @@
 <a id="printOne" class="btn primary" aria-disabled="true">Relatório individual</a>
 <a id="printClass" class="btn hide-present" aria-disabled="true">Relatórios da turma</a>
 </div>
+<div id="editTools" class="edit-tools" hidden><button id="copyClass" class="btn primary">Repetir 2º trimestre nesta turma</button><button id="copyAll" class="btn">Repetir em todas as turmas</button><small>Somente estudantes sem avaliação no 3º trimestre. Os registros existentes não serão substituídos.</small></div>
 <div id="status" class="status" role="status">Consultando registros confirmados no banco…</div>
 <div id="content" aria-live="polite"><div class="empty">Aguarde a consulta à planilha.</div></div>
 </main>
@@ -28,9 +30,10 @@
   const E=EEMA,$=id=>document.getElementById(id),esc=E.esc;
   const params=new URLSearchParams(window.EEMA_DIRECT?.params||location.search);
   const base=window.EEMA_DIRECT?.baseUrl||'';
-  let lista=[],pronto=false,carregando=false;
+  let lista=[],pronto=false,carregando=false,textoPendente=null,textoTimer=null,ultimaMensagem="";
   const ordena=(x,y)=>x.nome.localeCompare(y.nome,'pt-BR',{sensitivity:'base'});
   const turma=()=>$('turma').value,term=()=>$('term').value;
+  const editavel=()=>pronto&&!carregando&&term()==='3º Trimestre'&&!E.bloqueado(turma(),term());
   const aluno=()=>lista.find(a=>String(a.id||E.norm(a.nome))===$('student').value);
   const id=a=>String(a.id||E.norm(a.nome));
   function opts(el,items,anterior){el.replaceChildren(...items.map(([v,l])=>new Option(l,v)));if(items.some(x=>x[0]===anterior))el.value=anterior}
@@ -38,51 +41,107 @@
   function link(a,href){if(href){a.href=href;a.removeAttribute('aria-disabled')}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true')}}
   function url(individual){const p=new URLSearchParams({pagina:'consolidado',turma:turma(),trimestre:term()});if(individual&&aluno()?.id)p.set('aluno',String(aluno().id));return base?base+'?'+p.toString():'consolidado_final.html?'+p.toString()}
   function buttons(){
-    const i=lista.indexOf(aluno()),ok=pronto&&!carregando&&!E.countPending();
+    const i=lista.indexOf(aluno()),ok=pronto&&!carregando,imprimir=ok&&!E.countPending()&&!textoPendente;
     $('prev').disabled=!ok||i<=0;$('next').disabled=!ok||i<0||i>=lista.length-1;
     for(const n of ['turma','term','student'])$(n).disabled=!ok;
-    link($('printOne'),ok&&aluno()?url(true):null);link($('printClass'),ok&&lista.length?url(false):null);
+    link($('printOne'),imprimir&&aluno()?url(true):null);link($('printClass'),imprimir&&lista.length?url(false):null);
+    $('editTools').hidden=term()!=='3º Trimestre'||!pronto;$('copyClass').disabled=!editavel()||E.countPending()>0||!!textoPendente;$('copyAll').disabled=!ok||E.countPending()>0||!!textoPendente;
     $('refresh').disabled=carregando;
   }
   function fillStudents(prefer){lista=E.ler('mestra_estudantes_'+turma(),[]).slice().sort(ordena);opts($('student'),lista.map(a=>[id(a),a.nome]),prefer);render()}
   function initialize(selected={}){
     $('ano').textContent=E.ano();
     const turmas=E.turmas();
-    opts($('term'),E.TRIM.map(t=>[t,t]),selected.term||params.get('trimestre')||'2º Trimestre');
+    opts($('term'),E.TRIM.map(t=>[t,t]),selected.term||params.get('trimestre')||'3º Trimestre');
     opts($('turma'),turmas.map(t=>[t,t]),selected.turma||params.get('turma')||turmas[0]);
     fillStudents(selected.aluno||params.get('aluno')||'');
   }
+  function registro(a=aluno(),t=turma(),tri=term()){
+    if(!a)return null;const n=E.norm(a.nome);return E.ler('mestra_banco_registros',{})[t+'_'+n+'_'+tri]||null
+  }
+  function salvar(reg,redesenhar=true){
+    if(reg.trimestre!=='3º Trimestre'||E.bloqueado(reg.turma,reg.trimestre))return false;
+    try{
+      reg=E.normalizarReg({...reg,familiaManualIncluidas:[],familiaManualExcluidas:[]});
+      const n=E.norm(reg.estudante),k=reg.turma+'_'+n+'_'+reg.trimestre,db=E.ler('mestra_banco_registros',{});
+      const op=E.enqueue('salvarAvaliacao',E.dadosReg(reg),k);
+      if(op.erro)throw Error(op.erro);
+      db[k]=reg;E.gravar('mestra_banco_registros',db);
+      ultimaMensagem=E.modo()==='demo'?'Registro local de demonstração.':'Alteração aguardando confirmação da planilha.';
+      if(redesenhar)render();else{buttons();status(ultimaMensagem)}
+      return true;
+    }catch(e){status('Não foi possível registrar: '+e.message,true);return false}
+  }
+  function atual(){const a=aluno();return a?(registro()||{turma:turma(),estudante:E.norm(a.nome),trimestre:term(),criterios:{},conclusao:'',observacoes:'',outrasSituacoes:'',familiaManualIncluidas:[],familiaManualExcluidas:[]}):null}
+  function descarregarTexto(){
+    if(textoTimer)clearTimeout(textoTimer);textoTimer=null;if(!textoPendente)return true;
+    const r=textoPendente;textoPendente=null;if(!salvar(r,false)){textoPendente=r;buttons();return false}return true;
+  }
+  function guardarTexto(campo,valor){
+    if(!editavel()||!aluno())return;
+    let r=textoPendente||atual();r={...r,[campo]:valor};textoPendente=r;
+    if(textoTimer)clearTimeout(textoTimer);textoTimer=setTimeout(descarregarTexto,500);buttons();status('Salvando parecer automaticamente…')
+  }
+  function escolher(k,idx){
+    if(!editavel()||!aluno()||!descarregarTexto())return;const r=atual(),c=E.CRITERIOS.find(x=>x[0]===k);
+    if(!c||!Number.isInteger(idx)||idx<0||idx>2)return;
+    r.criterios={...r.criterios,[k]:['🟢 ','🟡 ','🔴 '][idx]+c[2+idx]};r.familiaManualIncluidas=[];r.familiaManualExcluidas=[];salvar(r)
+  }
+  function conclusao(v){if(editavel()&&aluno()&&descarregarTexto()){const r=atual();r.conclusao=v;salvar(r)}}
+  function nota10(){if(editavel()&&aluno()&&descarregarTexto()){const r=atual();r.criterios=Object.fromEntries(E.CRITERIOS.map(c=>[c[0],'🟢 '+c[2]]));r.conclusao='ÓTIMO(A)';r.familiaManualIncluidas=[];r.familiaManualExcluidas=[];salvar(r)}}
+  async function copiar(t){
+    if(!pronto||carregando||term()!=='3º Trimestre'||!descarregarTexto()||E.countPending())return;
+    carregando=true;buttons();status('Repetindo os registros do 2º trimestre na planilha. Aguarde…');
+    try{
+      const r=await E.request('replicarDatashow',{turma:t});
+      if(r.erro)throw Error(r.erro);
+      carregando=false;await atualizar();if(pronto)status(r.copiados+' avaliações copiadas para o 3º trimestre. '+r.existentes+' já existentes preservadas; '+r.semOrigem+' sem avaliação anterior. '+(r.bloqueadas?r.bloqueadas+' turma(s) finalizadas não alteradas.':'')+' Gravação confirmada.',r.semOrigem>0||r.bloqueadas>0);
+    }catch(e){carregando=false;buttons();status('A repetição não foi confirmada: '+e.message+' — atualize o banco antes de tentar novamente.',true)}
+    finally{carregando=false;buttons()}
+  }
   const cls=s=>s===E.PP||s==='PROGRESSÃO PARCIAL'?'att':s===E.REP?'ret':s===E.PEND?'pending':'';
   const tile=(label,val,c='')=>'<div class="tile '+c+'"><b>'+esc(label)+'</b><span>'+esc(val)+'</span></div>';
-  const listHtml=xs=>xs.length?'<ul>'+xs.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p>Nenhum encaminhamento registrado.</p>';
+  const listHtml=(xs,marcadas)=>'<ul style="list-style:none;padding-left:0">'+xs.map(x=>'<li><span aria-hidden="true" style="font-weight:bold;color:'+(marcadas.includes(x)?'#17634e':'#82978c')+'">'+(marcadas.includes(x)?'☑':'☐')+'</span> '+esc(x)+'</li>').join('')+'</ul>';
   function render(){
     buttons();
     if(!pronto){$('content').innerHTML='<div class="empty">Aguardando a confirmação da consulta ao banco.</div>';return}
     const a=aluno();if(!a){$('content').innerHTML='<div class="empty">Nenhum estudante cadastrado nesta turma.</div>';status('Nenhum estudante encontrado.',true);return}
     const n=E.norm(a.nome),t=turma(),tri=term(),r=E.ler('mestra_banco_registros',{})[t+'_'+n+'_'+tri];
     const f=E.normalizarFinal(E.ler('mestra_resultados_final_'+t,{})[n]||{},E.ler('mestra_pontos_'+t+'_FINAL',{})[n]||{});
-    const crit=E.CRITERIOS.map(([k,label])=>{const val=r?.criterios?.[k],nivel=E.nivel(k,val);return tile(label,val?E.limpa(val):'Não registrado',nivel===2?'high':nivel===1?'att':nivel<0?'pending':'')}).join('');
-    const comp=E.COMPONENTES.map(c=>{const s=f.componentes[c].situacao;return tile(c,s,cls(s))}).join('');
+    const podeEditar=editavel();
+    const crit=E.CRITERIOS.map(([k,label,...opcoes])=>{const val=r?.criterios?.[k],nivel=E.nivel(k,val);
+      if(!podeEditar)return tile(label,val?E.limpa(val):'Não registrado',nivel===2?'high':nivel===1?'att':nivel<0?'pending':'');
+      return '<div class="criterion"><strong>'+esc(label)+'</strong>'+opcoes.map((opt,i)=>'<button type="button" data-crit="'+esc(k)+'" data-nivel="'+i+'" class="choice '+(i===nivel?'selected ':'')+(i===1?'mid':i===2?'high':'')+'" aria-pressed="'+String(i===nivel)+'">'+esc(opt)+'</button>').join('')+'</div>'
+    }).join('');
+    const conclusoes=['ÓTIMO(A)','BOM/BOA','PRECISA DE ATENÇÃO'];
+    const conc=podeEditar?'<div class="conc">'+conclusoes.map((x,i)=>'<button type="button" data-conc="'+esc(x)+'" class="choice '+(r?.conclusao===x?'selected ':'')+(i===2?'high':'')+'">'+esc(x)+'</button>').join('')+'<button type="button" class="btn" data-nota10="1">Estudante Nota 10</button></div>':'<p class="summary">Conclusão geral: '+esc(r?.conclusao||'Não registrada')+'</p>';
+    const parecer=podeEditar?'<label class="editor-label" for="parecerEdit">Parecer descritivo</label><textarea id="parecerEdit" class="editor" data-texto="observacoes" maxlength="4000">'+esc(r?.observacoes||'')+'</textarea><label class="editor-label" for="outrasEdit">Observações complementares</label><textarea id="outrasEdit" class="editor" data-texto="outrasSituacoes" maxlength="4000">'+esc(r?.outrasSituacoes||'')+'</textarea>':null;
+    const comp=E.COMPONENTES.map(c=>{const s=f.componentes[c].situacao;return tile(c,s===E.AP+' PELO CONSELHO'?E.AP:s,cls(s))}).join('');
     const observacoes=[r?.observacoes,r?.outrasSituacoes].filter(x=>String(x||'').trim()).join('\n\n')||'Parecer não registrado para este trimestre.';
     const feitas=E.CRITERIOS.filter(([k])=>E.nivel(k,r?.criterios?.[k])>=0).length;
     $('content').innerHTML='<div class="identity"><div><small>'+esc(t)+' · '+esc(tri)+' · Estudante '+(lista.indexOf(a)+1)+' de '+lista.length+(a.origemTurma&&a.origemTurma!==t?' · Registro da turma '+esc(a.origemTurma):'')+'</small><h2>'+esc(a.nome)+'</h2></div><div class="badge '+cls(f.status)+'">'+esc(f.status)+'</div></div>'+
-    '<div class="grid"><div><section class="panel"><h3>Avaliação qualitativa — '+esc(tri)+'</h3><div class="inside"><p class="summary">Conclusão geral: '+esc(r?.conclusao||'Não registrada')+'</p><div class="criteria">'+crit+'</div></div></section><section class="panel"><h3>Parecer e encaminhamentos registrados</h3><div class="inside"><p class="parecer">'+esc(observacoes)+'</p></div></section></div>'+
-    '<div><section class="panel"><h3>Resultado final por componente curricular</h3><div class="inside"><div class="comp">'+comp+'</div></div></section><section class="panel"><h3>Ações da escola e da família</h3><div class="inside actions"><div><h4>Ações da escola</h4>'+listHtml(r?E.ESCOLA:[])+'</div><div><h4>Para a família</h4>'+listHtml(r?E.orientacoes(r):[])+'</div></div></section></div></div>';
+    '<div class="grid"><div><section class="panel"><h3>Avaliação qualitativa — '+esc(tri)+'</h3><div class="inside">'+conc+'<div class="criteria">'+crit+'</div></div></section><section class="panel"><h3>Parecer e encaminhamentos registrados</h3><div class="inside">'+(parecer||'<p class="parecer">'+esc(observacoes)+'</p>')+'</div></section></div>'+
+    '<div><section class="panel"><h3>Resultado final por componente curricular</h3><div class="inside"><div class="comp">'+comp+'</div></div></section><section class="panel"><h3>Ações da escola e da família</h3><div class="inside actions"><div><h4>Ações da escola</h4>'+listHtml(E.ESCOLA,podeEditar||r?E.ESCOLA:[])+'</div><div><h4>Para a família</h4>'+listHtml(E.FAMILIA,r?(tri==='3º Trimestre'?E.familia(r.criterios):E.orientacoes(r)):[])+'</div></div></section></div></div>';
     const avisos=[];if(feitas!==10)avisos.push('Avaliação qualitativa: '+feitas+'/10 critérios registrados.');if(f.status===E.PEND)avisos.push('Resultado final ainda não conferido.');if(E.countPending())avisos.push('Aguarde o envio das alterações existentes.');
-    status((E.modo()==='demo'?'Demonstração • ':'Consulta confirmada • ')+'Registro de '+tri+' preservado. '+avisos.join(' '),avisos.length>0);
+    status((E.modo()==='demo'?'Demonstração • ':'Consulta confirmada • ')+(podeEditar?'Edição do 3º trimestre · '+(E.countPending()?'Salvando automaticamente. ':ultimaMensagem||'Registro consultado no banco. '):'Registro de '+tri+' preservado. ')+avisos.join(' '),avisos.length>0);
   }
   async function atualizar(){
-    if(carregando)return;const sel={turma:turma(),term:term(),aluno:$('student').value};carregando=true;pronto=false;buttons();render();status('Consultando a planilha e aguardando as alterações pendentes…');
+    if(carregando||!descarregarTexto())return;const sel={turma:turma(),term:term(),aluno:$('student').value};carregando=true;pronto=false;buttons();render();status('Consultando a planilha e aguardando as alterações pendentes…');
     try{const r=await E.sync();if(r.erro)throw Error(r.erro);pronto=true;window.eemaDirectReady?.(true);initialize(sel)}
     catch(e){pronto=false;window.eemaDirectReady?.(false);status('Não foi possível confirmar os registros: '+e.message,true)}
     finally{carregando=false;buttons();if(pronto)render()}
   }
-  function navegar(delta){const i=lista.indexOf(aluno()),proximo=lista[i+delta];if(proximo&&!$('student').disabled){$('student').value=id(proximo);render()}}
-  $('turma').onchange=()=>fillStudents('');$('term').onchange=render;$('student').onchange=render;
+  function navegar(delta){if(!descarregarTexto())return;const i=lista.indexOf(aluno()),proximo=lista[i+delta];if(proximo&&!$('student').disabled){$('student').value=id(proximo);render()}}
+  $('turma').onchange=()=>{if(descarregarTexto())fillStudents('')};$('term').onchange=()=>{if(descarregarTexto())render()};$('student').onchange=()=>{if(descarregarTexto())render()};
+  $('copyClass').onclick=()=>copiar(turma());$('copyAll').onclick=()=>copiar('TODAS');
+  $('content').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.crit)escolher(b.dataset.crit,Number(b.dataset.nivel));else if(b.dataset.conc)conclusao(b.dataset.conc);else if(b.dataset.nota10)nota10()});
+  $('content').addEventListener('input',ev=>{if(ev.target.dataset.texto)guardarTexto(ev.target.dataset.texto,ev.target.value)});
+  $('content').addEventListener('change',ev=>{if(ev.target.dataset.texto)descarregarTexto()});
+  window.addEventListener('beforeunload',ev=>{if(!descarregarTexto()||E.countPending()){ev.preventDefault();ev.returnValue='Aguarde a confirmação do banco.'}});
   $('prev').onclick=()=>navegar(-1);$('next').onclick=()=>navegar(1);$('refresh').onclick=atualizar;
   $('present').onclick=()=>{const v=document.body.classList.toggle('present');$('present').textContent=v?'Sair da tela ampla':'Tela ampla'};
   document.addEventListener('keydown',e=>{if(['SELECT','INPUT','TEXTAREA','BUTTON','A'].includes(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();navegar(1)}if(e.key==='ArrowLeft'){e.preventDefault();navegar(-1)}});
-  window.addEventListener('eema-sync',buttons);
+  window.addEventListener('eema-sync',ev=>{buttons();if(!pronto||carregando)return;if(ev.detail?.erro){ultimaMensagem=ev.detail.erro;status('Atenção: '+ultimaMensagem,true)}else if(E.countPending()){ultimaMensagem='Salvamento automático em andamento — '+E.countPending()+' pendência(s).';status(ultimaMensagem)}else{ultimaMensagem='Gravação confirmada pelo banco.';status(ultimaMensagem)}});
   if(E.modo()==='demo'){E.seedDemo();pronto=true;initialize()}else atualizar();
 })();
 </script></body></html>

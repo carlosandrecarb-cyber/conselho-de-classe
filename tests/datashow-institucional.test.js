@@ -8,9 +8,9 @@ const r={disciplina:'🟢 Convive bem com todos',atencao:'🟡 Às vezes se dist
 function dados(aprovado=false){return {ano:2026,turmas:['6R1','6R2'],estudantes:{'6R1':[{nome:nome2,id:'id-b'},{nome,id:'id-a'}],'6R2':[{nome:'OUTRO TESTE',id:'id-c'}]},avaliacoes:{'6R1':{[nome]:{'2º Trimestre':r},[nome2]:{'2º Trimestre':{...r,observacoes:'Parecer do segundo estudante'}}}},revisoes:{},resultadosEditaveis:true,somenteLeitura:true,resultadosFinais:{'6R1':{[nome]:{componentes:Object.fromEntries(C.map(c=>[c,{nota:c==='Matemática'&&!aprovado?45:75,situacao:c==='Matemática'&&!aprovado?'PROGRESSÃO PARCIAL':'APROVADO(A)'}]))}}},pontos:{}}}
 function pagina(p,query,bank){
  const el={};
- function element(key){if(el[key])return el[key];let attrs={},value='',html='',cls=new Set();const out={disabled:false,textContent:'',className:'',classList:{toggle(s){if(cls.has(s)){cls.delete(s);return false}cls.add(s);return true},add(s){cls.add(s)},contains(s){return cls.has(s)}},setAttribute(k,v){attrs[k]=v},removeAttribute(k){delete attrs[k];if(k==='href')this.href=''},getAttribute(k){return attrs[k]??null},get value(){return value},set value(v){value=String(v)},get innerHTML(){return html},set innerHTML(s){html=s;if(['term','class','student'].includes(key)){const matches=[...s.matchAll(/<option value="([^"]*)">/g)];value=matches[0]?.[1]||''}},replaceChildren(...xs){value=xs[0]?.value||'';this.options=xs}};el[key]=out;return out}
+ function element(key){if(el[key])return el[key];let attrs={},value='',html='',cls=new Set();const out={disabled:false,textContent:'',className:'',classList:{toggle(s){if(cls.has(s)){cls.delete(s);return false}cls.add(s);return true},add(s){cls.add(s)},contains(s){return cls.has(s)}},setAttribute(k,v){attrs[k]=v},removeAttribute(k){delete attrs[k];if(k==='href')this.href=''},getAttribute(k){return attrs[k]??null},addEventListener(k,cb){this['on'+k]=cb},get value(){return value},set value(v){value=String(v)},get innerHTML(){return html},set innerHTML(s){html=s;if(['term','class','student'].includes(key)){const matches=[...s.matchAll(/<option value="([^"]*)">/g)];value=matches[0]?.[1]||''}},replaceChildren(...xs){value=xs[0]?.value||'';this.options=xs}};el[key]=out;return out}
  const st={};Object.defineProperties(st,{getItem:{value:k=>st[k]??null},setItem:{value:(k,v)=>{st[k]=String(v)}},removeItem:{value:k=>delete st[k]}});
- const run={withSuccessHandler(ok){return {withFailureHandler(bad){return {eemaDiretoRPC(f,d,y){Promise.resolve().then(()=>{bank.calls.push(f);assert.equal(f,'carregarContextoIntegradoV2');return bank.fail?{sucesso:false,codigo:'ERRO_SERVIDOR'}:{sucesso:true,dados:bank.data}}).then(ok,bad)}}}}}};
+ const run={withSuccessHandler(ok){return {withFailureHandler(bad){return {eemaDiretoRPC(f,d,y){Promise.resolve().then(()=>{bank.calls.push(f);if(bank.handler&&f!=='carregarContextoIntegradoV2')return bank.handler(f,d,y);assert.equal(f,'carregarContextoIntegradoV2');return bank.fail?{sucesso:false,codigo:'ERRO_SERVIDOR'}:{sucesso:true,dados:bank.data}}).then(ok,bad)}}}}}};
  const env=vm.createContext({URLSearchParams,location:{search:query},EEMA_DIRECT:{ano:2026,email:'teste@example.invalid',baseUrl:path,escopo:'test',params:query},localStorage:st,google:{script:{run}},document:{getElementById:element,addEventListener(){},querySelectorAll(){return []},body:element('body')},Option:class{constructor(label,value){this.label=label;this.value=value}},requestAnimationFrame:f=>f(),setTimeout(){},clearTimeout(){},addEventListener(){},dispatchEvent(){},CustomEvent:class{},alert(){},confirm:()=>true});
  env.window=env;env.eemaDirectReady=x=>{env.EEMA_DIRECT_CONFIRMED=x};vm.runInContext(js.core,env);
  const script=[...pages[p].matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].at(-1)[1];
@@ -19,7 +19,7 @@ function pagina(p,query,bank){
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 test('Datashow consulta 2º trimestre, navega, apresenta situações reais e encaminha ao mesmo relatório',async()=>{
  const bank={data:dados(),calls:[],fail:false};
- const p=pagina('datashow','',bank);await tick();
+ const p=pagina('datashow','trimestre=2%C2%BA+Trimestre',bank);await tick();
  assert.equal(p.el.term.value,'2º Trimestre');assert.equal(p.el.student.value,'id-a');
  assert.match(p.el.content.innerHTML,/ANA TESTE/);assert.match(p.el.content.innerHTML,/PROGRESSÃO PARCIAL/);
  assert.match(p.el.content.innerHTML,/Parecer original do segundo trimestre/);
@@ -34,7 +34,24 @@ test('Datashow consulta 2º trimestre, navega, apresenta situações reais e enc
  assert.equal(imp.el.student.value,nome);assert.match(imp.el.pages.innerHTML,/Parecer original do segundo trimestre/);assert.equal((imp.el.pages.innerHTML.match(/class="report"/g)||[]).length,1);assert.equal(imp.el.print.disabled,false);
  bank.data=dados(true);await p.el.refresh.onclick();assert.match(p.el.content.innerHTML,/class="badge ">APROVADO\(A\)/);
  // A second device fetches the same updated record independently.
- const outro=pagina('datashow','',bank);await tick();assert.match(outro.el.content.innerHTML,/class="badge ">APROVADO\(A\)/);
+ const outro=pagina('datashow','trimestre=2%C2%BA+Trimestre',bank);await tick();assert.match(outro.el.content.innerHTML,/class="badge ">APROVADO\(A\)/);
  bank.fail=true;await p.el.refresh.onclick();assert.match(p.el.status.textContent,/Não foi possível/);assert.equal(p.el.printOne.href,'');
  assert.ok(bank.calls.every(f=>f==='carregarContextoIntegradoV2'));
+});
+
+test('Interface 3T mostra 30 escolhas, replica, altera critério e envia ao banco com revisão',async()=>{
+ const bank={data:dados(),calls:[],fail:false,handler(f,d){
+  if(f==='replicarDatashow3TV2'){bank.data.avaliacoes['6R1'][nome]['3º Trimestre']={...r};bank.data.revisoes['6R1|'+nome+'|3º Trimestre']=1;return {sucesso:true,dados:{copiados:1,existentes:0,semOrigem:0,bloqueadas:0}}}
+  assert.equal(f,'salvarDatashowLoteV2');const op=d.operacoes[0];assert.equal(op.revisao,1);assert.equal(op.dados.trimestre,'3º Trimestre');assert.match(op.dados.atencao,/Distrai-se com frequência/);
+  bank.data.avaliacoes['6R1'][nome]['3º Trimestre']={...r,atencao:op.dados.atencao,acoes_escola:op.dados.acoes_escola,acoes_familia:op.dados.acoes_familia};
+  bank.data.revisoes['6R1|'+nome+'|3º Trimestre']=2;
+  return {sucesso:true,dados:{confirmados:[op.id],revisoes:{[op.id]:{revisao:2}},falhas:[]}}
+ }};
+ const p=pagina('datashow','',bank);await tick();assert.equal(p.el.term.value,'3º Trimestre');
+ assert.equal((p.el.content.innerHTML.match(/data-crit=/g)||[]).length,30);
+ await p.el.copyClass.onclick();assert.match(p.el.content.innerHTML,/Parecer original do segundo trimestre/);assert.equal((p.el.content.innerHTML.match(/aria-pressed="true"/g)||[]).length,10);
+ p.el.content.onclick({target:{closest:()=>({dataset:{crit:'atencao',nivel:'2'}})}});assert.equal(p.env.EEMA.countPending(),1);
+ assert.equal((await p.env.EEMA.flushAll()).sucesso,true);assert.equal(p.env.EEMA.countPending(),0);
+ const outro=pagina('datashow','',bank);await tick();assert.match(outro.el.content.innerHTML,/data-crit="atencao" data-nivel="2" class="choice selected high"/);
+ assert.equal(bank.data.avaliacoes['6R1'][nome]['2º Trimestre'].atencao,r.atencao);
 });

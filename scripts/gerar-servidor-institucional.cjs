@@ -6,8 +6,8 @@ server=server.slice(server.indexOf('function v2Json_'));
 server=replace(server,"out=Object.create(null),ids=new Set(),nomes=new Set();","out=Object.create(null),ids=new Set(),nomes=new Set(),vinculos=v2VinculosLer_(ss,ano);");
 server=replace(server,"ids.add(id);nomes.add(k);if(turmas.includes(t))(out[t]||(out[t]=[])).push({nome,id,numero:'',historico:true});", "ids.add(id);nomes.add(k);const v=vinculos.get(id),atual=v?.atual||t;if(v&&(v.origem!==t||!turmas.includes(atual)))throw Error('VINCULO_TURMA_INVALIDO');if(turmas.includes(atual))(out[atual]||(out[atual]=[])).push({nome,id,numero:'',historico:true,origemTurma:t,vinculoEvidencia:v?.evidencia||''});");
 server=replace(server,"return out\n}\nfunction v2ResIndice_", "for(const id of vinculos.keys())if(!ids.has(id))throw Error('VINCULO_TURMA_INVALIDO');for(const t of turmas)if(!out[t])out[t]=[];const atuais=new Set();for(const [t,lista] of Object.entries(out))for(const al of lista){const k=JSON.stringify([t,al.nome]);if(atuais.has(k))throw Error('MATRICULA_DUPLICADA');atuais.add(k)}return out\n}\nfunction v2ResIndice_");
-server=replace(server,"out.estudantes=mat;out.turmas=Object.keys(mat).sort();","out.estudantes=mat;out.turmas=Object.keys(mat).sort();for(const [t,alunos] of Object.entries(mat))for(const al of alunos){if(t!==al.origemTurma){const hist=out.avaliacoes[al.origemTurma]?.[al.nome];if(hist){const dest=out.avaliacoes[t]||(out.avaliacoes[t]={});if(dest[al.nome])throw Error('VINCULO_TURMA_INVALIDO');dest[al.nome]=hist}}}");
-server+='\n'+read('apps-script/EEMA_Vinculos_Turma.gs');
+server=replace(server,"out.estudantes=mat;out.turmas=Object.keys(mat).sort();","out.estudantes=mat;out.turmas=Object.keys(mat).sort();for(const [t,alunos] of Object.entries(mat))for(const al of alunos){if(t!==al.origemTurma){const hist=out.avaliacoes[al.origemTurma]?.[al.nome];if(hist){const dest=out.avaliacoes[t]||(out.avaliacoes[t]={}),atuais=dest[al.nome]||(dest[al.nome]={});for(const [tri,reg] of Object.entries(hist)){if(atuais[tri])throw Error('VINCULO_TURMA_INVALIDO');atuais[tri]=reg;out.revisoes[t+'|'+al.nome+'|'+tri]=out.revisoes[al.origemTurma+'|'+al.nome+'|'+tri]}}}}");
+server+='\n'+read('apps-script/EEMA_Vinculos_Turma.gs')+'\n'+read('apps-script/EEMA_Datashow_3T.gs');
 let core=read('eema-integracao.js');
 core=replace(core,'const S = root.localStorage, SS = root.sessionStorage;',`function storage(name){try{const s=root[name],k='eema-storage-test';s.setItem(k,'1');s.removeItem(k);return s}catch(e){const s=Object.create(null);Object.defineProperties(s,{getItem:{value:k=>Object.prototype.hasOwnProperty.call(s,k)?s[k]:null},setItem:{value:(k,v)=>{s[k]=String(v)}},removeItem:{value:k=>delete s[k]}});if(name==='localStorage')root.EEMA_STORAGE_LIMITADO=true;return s}}
   const S=storage('localStorage'),SS=storage('eemaMemoriaPagina');`);
@@ -19,7 +19,9 @@ core=replace(core,"const res=await fetch('/api/conselho',{method:'POST',headers:
 core=replace(core,"erro:j.erro||'Banco não confirmou a operação'","erro:j.erro||('Banco não confirmou a operação: '+(j.codigo||'erro desconhecido'))");
 core=replace(core,"return m==='sessaoV2'?j:{sucesso:true,...j.dados}","return {sucesso:true,...j.dados}");
 core=replace(core,"if(sent?.erro||countPending())return {erro:'Há alterações ainda não confirmadas. Elas permanecem guardadas neste navegador.'};","if(sent?.erro||countPending())return {erro:'Há alterações ainda não confirmadas. Não feche a página; aguarde ou tente sincronizar novamente.'};");
-core=replace(core,"resultadosLote:'salvarResultadosLoteV2',sessaoV2:","resultadosLote:'salvarResultadosLoteV2',conferirVinculos:'conferirVinculosV2',sessaoV2:");
+core=replace(core,"resultadosLote:'salvarResultadosLoteV2',sessaoV2:","resultadosLote:'salvarResultadosLoteV2',conferirVinculos:'conferirVinculosV2',replicarDatashow:'replicarDatashow3TV2',sessaoV2:");
+core=replace(core,"funcao==='salvarResultado'?!resultadosEditaveis():somenteLeitura()","funcao==='salvarResultado'?!resultadosEditaveis():dados.trimestre!=='3º Trimestre'");
+core=replace(core,"if(funcao==='salvarResultado'){const anteriores=","if(['salvarResultado','salvarAvaliacao'].includes(funcao)){const anteriores=");
 // Drenagem de todos os lotes antes de consultar ou imprimir, sem mudar o formato da fila.
 core=replace(core,"async function loginGoogle(token){","async function flushAll(){while(countPending()){const r=await flush();if(r.erro)return r;if(!r.sucesso||!r.confirmados?.length&&countPending())return {erro:'O banco não confirmou todas as alterações. A fila permanece preservada.'}}return {sucesso:true}}\n  async function loginGoogle(token){");
 core=replace(core,"const sent=await flush();if(sent?.erro||countPending())","const sent=await flushAll();if(sent?.erro||countPending())");
@@ -103,12 +105,12 @@ function eemaDiretoRPC(funcao,dados,ano){
   const u=eemaDiretoIdentidade_();
   if(String(ano)!==u.ano)throw Error('ANO_BASE_NAO_VALIDADO');
   if(funcao==='sessaoV2')return {sucesso:true,dados:{perfil:u.a.perfil,turmas:u.a.turmas}};
-  if(!['carregarContextoIntegradoV2','salvarResultadosLoteV2','conferirVinculosV2'].includes(funcao))throw Error('OPERACAO_NAO_HABILITADA');
+  if(!['carregarContextoIntegradoV2','salvarResultadosLoteV2','conferirVinculosV2','salvarDatashowLoteV2','replicarDatashow3TV2'].includes(funcao))throw Error('OPERACAO_NAO_HABILITADA');
   if(dados!==null&&dados!==undefined&&(typeof dados!=='object'||Array.isArray(dados)))throw Error('REGISTRO_INVALIDO');
   const d={...(dados||{}),ano:u.ano},lock=LockService.getScriptLock();lock.waitLock(20000);
-  try{return {sucesso:true,dados:funcao==='carregarContextoIntegradoV2'?v2ResContexto_(u.ss,u.a,d):funcao==='conferirVinculosV2'?v2ConferirVinculos_(u.ss,u.a,d):v2SalvarResultadosLote_(u.ss,u.a,d)}}finally{lock.releaseLock()}
+  try{return {sucesso:true,dados:funcao==='carregarContextoIntegradoV2'?v2ResContexto_(u.ss,u.a,d):funcao==='conferirVinculosV2'?v2ConferirVinculos_(u.ss,u.a,d):funcao==='salvarDatashowLoteV2'?v2SalvarDatashow3TLote_(u.ss,u.a,d):funcao==='replicarDatashow3TV2'?v2ReplicarDatashow3T_(u.ss,u.a,d):v2SalvarResultadosLote_(u.ss,u.a,d)}}finally{lock.releaseLock()}
  }catch(e){
-  const allowed=['ACESSO_NEGADO','ANO_BASE_NAO_VALIDADO','ANO_SEM_MATRICULAS','CONTROLE_DUPLICADO','REGISTRO_DUPLICADO','REGISTRO_INVALIDO','HOMOLOGACAO_NAO_CONFIGURADA','BANCO_NAO_CONFIGURADO','BANCO_INCORRETO','ABA_AUSENTE','ESTRUTURA_RESULTADOS_DIVERGENTE','REVISAO_RESULTADO_INCOMPLETA','REGISTRO_RESULTADO_INVALIDO','MATRICULA_DUPLICADA','AUDITORIA_PENDENTE','VINCULO_TURMA_INVALIDO','OPERACAO_NAO_HABILITADA'];
+  const allowed=['ACESSO_NEGADO','ANO_BASE_NAO_VALIDADO','ANO_SEM_MATRICULAS','CONTROLE_DUPLICADO','REGISTRO_DUPLICADO','REGISTRO_INVALIDO','HOMOLOGACAO_NAO_CONFIGURADA','BANCO_NAO_CONFIGURADO','BANCO_INCORRETO','ABA_AUSENTE','ESTRUTURA_RESULTADOS_DIVERGENTE','REVISAO_RESULTADO_INCOMPLETA','REGISTRO_RESULTADO_INVALIDO','MATRICULA_DUPLICADA','AUDITORIA_PENDENTE','VINCULO_TURMA_INVALIDO','TURMA_NAO_AUTORIZADA','CONSELHO_FINALIZADO','OPERACAO_NAO_HABILITADA'];
   const msg=String(e.message||'');return {sucesso:false,codigo:allowed.includes(msg)?msg:'ERRO_SERVIDOR'};
  }
 }

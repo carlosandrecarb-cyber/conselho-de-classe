@@ -20,7 +20,7 @@ function studentList(){return EEMA.ler('mestra_estudantes_'+$('class').value,[])
 function opts(el,items,prev){el.innerHTML=items.map(([v,label])=>'<option value="'+e(v)+'">'+e(label)+'</option>').join('');if(items.some(x=>x[0]===prev))el.value=prev}
 function init(){
  if(EEMA.modo()==='demo')EEMA.seedDemo();
- $('year').value=EEMA.ano();opts($('term'),[['','Selecione...'],...EEMA.TRIM.map(t=>[t,t])],$('term').value||params.get('trimestre')||'2º Trimestre');
+ $('year').value=EEMA.ano();opts($('term'),[['','Selecione...'],...EEMA.TRIM.map(t=>[t,t])],$('term').value||params.get('trimestre')||'3º Trimestre');
  opts($('class'),EEMA.turmas().map(t=>[t,t]),$('class').value||params.get('turma')||'');
  fillStudents();if(!routeStudentApplied&&params.get('aluno')&&studentList().length){const a=studentList().find(a=>String(a.id)===params.get('aluno'));routeStudentApplied=true;if(a)$('student').value=EEMA.norm(a.nome);else{$('pages').innerHTML='<div class="empty">Estudante não identificado. Selecione a turma e o estudante novamente.</div>';$('print').disabled=true;return}}render();
 }
@@ -35,7 +35,7 @@ function report(aluno,t,term){
  const crit=EEMA.CRITERIOS.map(([k,label])=>{const val=r?.criterios?.[k],n=EEMA.nivel(k,val);if(n===0)positives.push(label);else if(n>0)att.push(label);
  return '<div class="mini '+(n===2?'high':n===1?'attention':n<0?'missing':'')+'"><b>'+e(label)+'</b><span>'+e(val?EEMA.limpa(val):'Não registrado')+'</span></div>'}).join('');
  const listComp=EEMA.COMPONENTES.map(c=>{const st=f.componentes[c]?.situacao||EEMA.PEND;const cls=st==='PROGRESSÃO PARCIAL'?'attention':st===EEMA.REP?'retido':st===EEMA.PEND?'missing':'';
- return '<div class="mini component '+cls+'"><b>'+e(c)+'</b><span>'+e(st)+'</span></div>'}).join('');
+ return '<div class="mini component '+cls+'"><b>'+e(c)+'</b><span>'+e(st===EEMA.AP+' PELO CONSELHO'?EEMA.AP:st)+'</span></div>'}).join('');
  const pp=EEMA.COMPONENTES.filter(c=>f.componentes[c]?.situacao==='PROGRESSÃO PARCIAL');
  const extra=f.status===EEMA.PP?pp.length+' '+(pp.length===1?'componente':'componentes')+' em Progressão Parcial: '+pp.join(', '):'';
  let p=(r?.observacoes||'').trim();
@@ -49,7 +49,7 @@ function report(aluno,t,term){
  <div><h1 class="title">CONSOLIDADO PEDAGÓGICO E RESULTADO FINAL</h1><div class="subtitle">Ano letivo de ${EEMA.ano()} | Referência qualitativa: ${e(term)}</div></div>
  <div class="identity"><div><small>ESTUDANTE</small><b>${e(nome)}</b></div><div class="classinfo"><small>ANO / TURMA</small><b>${e(grade?grade+'º ANO | ':'')}${e(t)}</b></div></div>
  <section class="card"><div class="cardhead">AVALIAÇÃO QUALITATIVA</div><div class="cardbody"><div class="qualgrid">${crit}</div><div class="summary"><strong>Síntese da avaliação qualitativa: ${e(r?.conclusao||'Não registrada')}</strong><div class="summarygrid"><div><b>Destaca-se positivamente</b>${e(positives.length===10?'Todos os dez critérios.':positives.join(', ')||'Nenhum destaque registrado.')}</div><div><b>Requer acompanhamento</b>${e(att.length===10?'Todos os dez critérios.':att.join(', ')||(hasFull?'Nenhum ponto de atenção registrado.':'Avaliação incompleta.'))}</div></div></div></div></section>
- <section class="card"><div class="cardhead blue">PARECER E ENCAMINHAMENTOS</div><div class="cardbody"><p class="parecer">${e(p)}</p><div class="actiongrid">${actionCard('AÇÕES DA ESCOLA',EEMA.ESCOLA,r?EEMA.ESCOLA:[])}${actionCard('PARA A FAMÍLIA',EEMA.FAMILIA,r?EEMA.orientacoes(r):[],true)}</div><div class="legend">Os itens assinalados são os encaminhamentos indicados para o(a) estudante.</div></div></section>
+ <section class="card"><div class="cardhead blue">PARECER E ENCAMINHAMENTOS</div><div class="cardbody"><p class="parecer">${e(p)}</p><div class="actiongrid">${actionCard('AÇÕES DA ESCOLA',EEMA.ESCOLA,r?EEMA.ESCOLA:[])}${actionCard('PARA A FAMÍLIA',EEMA.FAMILIA,r?(term==='3º Trimestre'?EEMA.familia(r.criterios):EEMA.orientacoes(r)):[],true)}</div><div class="legend">Os itens assinalados são os encaminhamentos indicados para o(a) estudante.</div></div></section>
  <section class="card"><div class="cardhead">RESULTADO FINAL POR COMPONENTE CURRICULAR</div><div class="cardbody"><div class="components">${listComp}</div></div></section>
  <section class="result ${f.status===EEMA.PP?'pp':f.status===EEMA.REP?'rep':f.status===EEMA.PEND?'pendente':''}"><small>SITUAÇÃO FINAL DO(A) ESTUDANTE | ${EEMA.ano()}</small><h2>${e(f.status)}</h2>${extra?'<div class="resumo">'+e(extra)+'</div>':''}<div class="msg">${e(msg)}</div></section>
  <div class="signature">Equipe Pedagógica / Especialista</div><footer class="foot">${EEMA.modo()==='demo'?'AMOSTRA PARA VALIDAÇÃO | Dados fictícios':'HOMOLOGAÇÃO | Conferência do resultado — não emitido oficialmente'}</footer></article>`
