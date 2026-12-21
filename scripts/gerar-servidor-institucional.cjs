@@ -57,13 +57,6 @@ for(const [k,file] of Object.entries({matriz:'matriz_resultados.html',bilhetes:'
   h=replace(h,'async function buscarEGerar(){','document.getElementById("btnGerar").disabled=true;EEMA.sync().then(r=>{if(r.erro){document.getElementById("statusBar").textContent=r.erro;}else{preencherTurmas();window.eemaDirectReady(true)}document.getElementById("btnGerar").disabled=false;});\n    async function buscarEGerar(){');
  }else if(k==='consolidado'){
   h=replace(h,'Referência qualitativa: ${e(term)}</div>','Referência qualitativa: ${e(term)}${aluno.origemTurma&&aluno.origemTurma!==t?" | Registro da turma " + e(aluno.origemTurma):""}</div>');
-  h=replace(h,"init();if(EEMA.modo()==='oficial')EEMA.sync().then","$('year').disabled=true;$('print').disabled=true;init();if(EEMA.modo()==='oficial')EEMA.sync().then") // consolidated
-     // ata uses E alias; handled below
- }
- if(k==='consolidado'){
-  h=replace(h,"else init()});","else{window.eemaDirectReady(true);init()}});");
-  h=replace(h,"$('print').disabled=!list.length","$('print').disabled=!window.EEMA_DIRECT_CONFIRMED||!list.length");
-  h=replace(h,"if(r.erro)alert(r.erro);const term=","if(r.erro){window.eemaDirectReady(false);$('print').disabled=true;alert(r.erro);return}window.eemaDirectReady(true);const term=");
  }
  if(k==='ata'){
   h=replace(h,"init();if(E.modo()==='oficial')E.sync().then","$('print').disabled=true;init();if(E.modo()==='oficial')E.sync().then");

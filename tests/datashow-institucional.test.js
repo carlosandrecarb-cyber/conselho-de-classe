@@ -55,3 +55,23 @@ test('Interface 3T mostra 30 escolhas, replica, altera critério e envia ao banc
  const outro=pagina('datashow','',bank);await tick();assert.match(outro.el.content.innerHTML,/data-crit="atencao" data-nivel="2" class="choice selected high"/);
  assert.equal(bank.data.avaliacoes['6R1'][nome]['2º Trimestre'].atencao,r.atencao);
 });
+
+test('Consolidado consulta 3T, gera relatório individual e da turma e imprime sem modal de confirmação',async()=>{
+ const bank={data:dados(),calls:[],fail:false};
+ bank.data.avaliacoes['6R1'][nome]['3º Trimestre']={...r,observacoes:'PARECER FINAL ATUALIZADO',atencao:'🔴 Distrai-se com frequência'};
+ const p=pagina('consolidado','turma=6R1',bank);
+ assert.equal(p.el.print.disabled,true);
+ await tick();assert.equal(p.el.term.value,'3º Trimestre');assert.equal(p.el.student.value,'*');
+ assert.equal((p.el.pages.innerHTML.match(/class="report"/g)||[]).length,2);
+ assert.match(p.el.pages.innerHTML,/PARECER FINAL ATUALIZADO/);assert.match(p.el.pages.innerHTML,/PROGRESSÃO PARCIAL/);
+ p.el.student.value=nome;p.el.student.onchange();
+ assert.equal((p.el.pages.innerHTML.match(/class="report"/g)||[]).length,1);
+ let html='',printed=0,opened=0,btn={};
+ const w={closed:false,document:{open(){},write(x){html=x},close(){},images:[],fonts:{ready:Promise.resolve()},getElementById(){return btn}},print(){printed++},focus(){}};
+ p.env.open=()=>{opened++;return w};p.env.confirm=()=>{throw Error('Nunca pedir confirmação modal')};
+ p.el.print.onclick();assert.equal(opened,1);assert.match(html,/PARECER FINAL ATUALIZADO/);assert.match(html,/Distrai-se com frequência/);assert.equal((html.match(/class="report"/g)||[]).length,1);
+ btn.onclick();assert.equal(printed,1);
+ p.env.open=()=>null;p.env.print=()=>printed++;p.el.print.onclick();assert.equal(printed,2);
+ bank.fail=true;await p.el.refresh.onclick();assert.equal(p.el.print.disabled,true);assert.match(p.el.notice.textContent,/Não foi possível consultar a planilha/);
+ bank.fail=false;await p.el.refresh.onclick();assert.equal(p.el.student.value,nome);assert.equal(p.el.print.disabled,false);
+});
