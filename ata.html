@@ -151,8 +151,10 @@
 
   </div>
 
+  <script src="eema-integracao.js"></script><script>if(EEMA.modo()==='oficial'){location.replace('index.html');}</script>
   <script>
-    var turmasGlobais = ["6R1", "6R2", "6R3", "6R4", "7R1", "7R2", "7R3", "7R4", "8R1", "8R2", "8R3", "8R4", "9R1", "9R2", "9R3", "9R4"];
+    EEMA.seedDemo();
+    var turmasGlobais = EEMA.turmas();
     var selTurma = document.getElementById('selTurma');
     selTurma.innerHTML = '<option value="">Selecione a Turma...</option>';
     turmasGlobais.forEach(t => selTurma.innerHTML += `<option value="${t}">${t}</option>`);
@@ -171,13 +173,14 @@
     }
     document.querySelector('textarea.editavel').addEventListener('input', autoExpandTextArea);
 
-    function gerarRelatorio() {
+    async function gerarRelatorio() {
+        const syncResult=await EEMA.sync();if(syncResult.erro) alert("Atenção: "+syncResult.erro);
         var turma = selTurma.value;
         var trim = document.getElementById('selTrimestre').value;
         if (!turma) { alert("Por favor, selecione uma turma primeiro."); return; }
 
-        var dbLocal = JSON.parse(localStorage.getItem('mestra_banco_registros') || '{}');
-        var alunosBase = JSON.parse(localStorage.getItem('mestra_estudantes_' + turma) || '[]');
+        var dbLocal = JSON.parse(EEMA.getRaw('mestra_banco_registros') || '{}');
+        var alunosBase = JSON.parse(EEMA.getRaw('mestra_estudantes_' + turma) || '[]');
         
         var stats = { total: 0, bomOtimo: 0, atencao: 0, faltas: 0 };
         var contagemVermelha = {}; var contagemVerde = {};
@@ -232,17 +235,16 @@
         if (stats.total === 0) { alert("Não há avaliações salvas para esta turma neste trimestre. Sincronize no Datashow primeiro."); return; }
 
         var sinteseProfessores = "";
-        for (var i = 0; i < localStorage.length; i++) {
-            var key = localStorage.key(i);
+        for (var key of EEMA.keys()) {
             if (key.startsWith('mestra_prof_' + turma + '_') && key.endsWith('_' + trim)) {
-                var pData = JSON.parse(localStorage.getItem(key));
+                var pData = JSON.parse(EEMA.getRaw(key));
                 var comp = key.split('_')[3] || 'Componente';
                 if(pData.caracteristicas) {
                     sinteseProfessores += `<strong>${comp} (${pData.professor}):</strong> ${pData.caracteristicas}<br>`;
                 }
             }
         }
-        var dEsp = JSON.parse(localStorage.getItem('mestra_esp_' + turma + '_' + trim) || '{}');
+        var dEsp = JSON.parse(EEMA.getRaw('mestra_esp_' + turma + '_' + trim) || '{}');
         if(dEsp.intP || dEsp.busca || dEsp.prog) {
             sinteseProfessores += `<hr style="border:0; border-top:1px dashed #cbd5e1; margin: 8px 0;">`;
             if(dEsp.intP) sinteseProfessores += `<strong>Intervenção Pedagógica:</strong> ${dEsp.intP}<br>`;
@@ -303,5 +305,6 @@
         return html || '<li style="color:#94a3b8; justify-content:center;">Nenhum registo</li>';
     }
   </script>
+<script>if(EEMA.modo()==='demo'){const p=document.createElement('div');p.className='no-print';p.style.cssText='background:#fef3c7;color:#78350f;padding:8px;text-align:center';p.textContent='DEMONSTRAÇÃO — dados fictícios, sem gravação na planilha oficial';document.body.prepend(p)}</script>
 </body>
 </html>

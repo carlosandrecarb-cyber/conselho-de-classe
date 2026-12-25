@@ -1,0 +1,8 @@
+'use strict';
+const assert=require('node:assert/strict'),{test}=require('node:test');
+const {config,identidade,payload}=require('../lib/gateway.cjs');
+const env={EEMA_HOMOLOGACAO:'1',VERCEL_ENV:'preview',EEMA_APPS_SCRIPT_URL:'https://script.google.com/macros/s/TESTE/exec',GOOGLE_CLIENT_ID:'TESTE.apps.googleusercontent.com',V2_GATEWAY_SECRET:'x'.repeat(40)};
+test('só habilita em preview explicitamente configurado',()=>{assert.equal(config(env).habilitado,true);assert.equal(config({...env,VERCEL_ENV:'production'}).habilitado,false);assert.equal(config({...env,EEMA_APPS_SCRIPT_URL:'https://site.invalid/x'}).habilitado,false);assert.equal(config({...env,V2_GATEWAY_SECRET:''}).habilitado,false)});
+test('identidade vem do Google verificado',()=>{assert.equal(identidade({email:'a@gmail.com',sub:'1',email_verified:false}),null);assert.equal(identidade({email:'a@outro.com',sub:'1',email_verified:true}),null);assert.equal(identidade({email:'A@gmail.com',sub:'1',email_verified:true}).email,'a@gmail.com')});
+test('não aceita identidade arbitrária ou função desconhecida',()=>{const u={email:'a@gmail.com'};const p=payload({funcao:'carregarContextoIntegradoV2',ano:2026,email:'outro@gmail.com',gateway:'falso',dados:{turma:'7R1'}},u,'real');assert.equal(p.email,u.email);assert.equal(p.gateway,'real');assert.throws(()=>payload({funcao:'apagarTudo'},u,'real'));assert.throws(()=>payload({funcao:'carregarContextoIntegradoV2',ano:'203'},u,'real'))});
+test('rota antiga do Datashow, com cadastro interpretado incorretamente, não é pública no gateway',()=>assert.throws(()=>payload({funcao:'carregarDatashowV2',ano:2026},{email:'teste@gmail.com'},'s'),/OPERACAO_NAO_HABILITADA/));

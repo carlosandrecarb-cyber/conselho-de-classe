@@ -77,7 +77,8 @@
             <option value="2º Trimestre" selected>2º Trimestre (Recuperação)</option>
             <option value="3º Trimestre">3º Trimestre (Recuperação)</option>
             <option value="Estudos Independentes">★ Estudos Independentes (EI)</option>
-            <option value="FINAL" style="background: #facc15; color: #0f172a;">★ SITUAÇÃO FINAL (PROVA JANEIRO)</option>
+            <option value="FINAL">Progressão parcial</option>
+<option>Recuperação Final</option>
           </select>
       </div>
       
@@ -94,8 +95,10 @@
   <div id="containerImpressao"></div>
   <div id="areaBotoesFlutuantes"></div>
 
+  <script src="eema-integracao.js"></script><script>if(EEMA.modo()==='oficial'){location.replace('index.html');}</script>
   <script>
-    var turmasGlobais = ["6R1", "6R2", "6R3", "6R4", "7R1", "7R2", "7R3", "7R4", "8R1", "8R2", "8R3", "8R4", "9R1", "9R2", "9R3", "9R4"];
+    EEMA.seedDemo();
+    var turmasGlobais = EEMA.turmas();
     var selTurma = document.getElementById('selTurma');
     turmasGlobais.forEach(t => selTurma.innerHTML += `<option value="${t}">${t}</option>`);
 
@@ -139,20 +142,21 @@
         document.getElementById('containerDias').appendChild(box);
     }
 
-    window.onload = function() { gerarDiasPadrao(); };
+    window.onload = function() { gerarDiasPadrao(); const f=new URLSearchParams(location.search).get('fase');if(f&&Array.from(document.getElementById('selTrimestre').options).some(o=>o.value===f))document.getElementById('selTrimestre').value=f; };
 
-    function gerarListas() {
+    async function gerarListas() {
+        const syncResult=await EEMA.sync();if(syncResult.erro) alert("Atenção: "+syncResult.erro);
         var turma = selTurma.value; var trim = document.getElementById('selTrimestre').value;
-        var alunosRaw = JSON.parse(localStorage.getItem('mestra_estudantes_' + turma) || '[]');
+        var alunosRaw = JSON.parse(EEMA.getRaw('mestra_estudantes_' + turma) || '[]');
         var alunos = []; var vistos = new Set();
         alunosRaw.forEach(a => { if(!vistos.has(a.nome)){ vistos.add(a.nome); alunos.push(a); }});
 
         var notasSalvas = {};
         if (trim === 'FINAL') {
-            notasSalvas = JSON.parse(localStorage.getItem('mestra_resultados_final_' + turma) || '{}');
+            notasSalvas = JSON.parse(EEMA.getRaw('mestra_resultados_final_' + turma) || '{}');
         } else {
-            var chaveBusca = trim === 'Estudos Independentes' ? '3º Trimestre' : trim;
-            notasSalvas = JSON.parse(localStorage.getItem('mestra_resultados_' + turma + '_' + chaveBusca) || '{}');
+            var chaveBusca = trim;
+            notasSalvas = JSON.parse(EEMA.getRaw('mestra_resultados_' + turma + '_' + chaveBusca) || '{}');
         }
 
         var htmlFinal = '';
@@ -183,10 +187,7 @@
                 
                 compsSelecionados.forEach(c => {
                     if (trim === 'FINAL') {
-                        var sigla = Object.keys(mapSiglas).find(key => mapSiglas[key] === c);
-                        if (dadosAluno.status && (dadosAluno.status.includes('JANEIRO') || dadosAluno.status.includes('PROGRESSÃO') || dadosAluno.status.includes('REPROVADO')) && dadosAluno.prog && dadosAluno.prog.includes(sigla)) {
-                            disciplinasDesteDia.push(c);
-                        }
+                        if (EEMA.normalizarFinal(dadosAluno).componentes[c]?.situacao === "PROGRESSÃO PARCIAL") disciplinasDesteDia.push(c);
                     } else if (trim === 'Estudos Independentes') {
                         // Se é EI, puxa os dados do 3º trimestre, mas SÓ lista quem tiver status 'EI' ou 'REP'
                         if (dadosAluno[c] === 'EI' || dadosAluno[c] === 'REP') {
@@ -209,7 +210,7 @@
             if (linhasTabela === '') linhasTabela = `<tr><td colspan="4" style="text-align:center; color:#64748b; padding:15px;">Nenhum estudante fará provas nestes componentes nesta data.</td></tr>`;
 
             var tipoAvaliacao = '';
-            if (trim === 'FINAL') { tipoAvaliacao = 'Avaliação de Janeiro / Progressão'; } 
+            if (trim === 'FINAL') { tipoAvaliacao = 'Progressão parcial'; } 
             else if (trim === 'Estudos Independentes') { tipoAvaliacao = 'Estudos Independentes (EI)'; } 
             else { tipoAvaliacao = 'Recuperação (' + trim + ')'; }
 
@@ -265,5 +266,6 @@
         document.getElementById('areaBotoesFlutuantes').innerHTML = '';
     }
   </script>
+<script>if(EEMA.modo()==='demo'){const p=document.createElement('div');p.className='no-print';p.style.cssText='background:#fef3c7;color:#78350f;padding:8px;text-align:center';p.textContent='DEMONSTRAÇÃO — dados fictícios, sem gravação na planilha oficial';document.body.prepend(p)}</script>
 </body>
 </html>
